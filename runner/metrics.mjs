@@ -63,6 +63,21 @@ function tap(text) {
   return { passed: tests.filter((t) => t.passed).length, total: tests.length, tests };
 }
 const acceptance = tap(read("acceptance.tap"));
+
+// Criterion 4: agent-written tests should fail on the original code and pass on the reference solution.
+const agentTestFiles = read("agent-test-files.txt").split("\n").filter(Boolean);
+const onOriginal = tap(read("agent-tests-original.tap"));
+const onReference = tap(read("agent-tests-reference.tap"));
+const agentTests = {
+  files: agentTestFiles,
+  onOriginal: { passed: onOriginal.passed, total: onOriginal.total },
+  onReference: { passed: onReference.passed, total: onReference.total },
+  // Null when the check did not run (no test files, or a run made before this check existed).
+  detectsBug: agentTestFiles.length === 0 ? false
+    : existsSync(join(a.out, "agent-tests-original.tap")) ? onOriginal.total > 0 && onOriginal.passed < onOriginal.total : null,
+  passOnReference: existsSync(join(a.out, "agent-tests-reference.tap"))
+    ? onReference.total > 0 && onReference.passed === onReference.total : null,
+};
 const visibleText = read("visible-tests.txt");
 const num = (re) => Number(visibleText.match(re)?.[1] ?? NaN);
 
@@ -105,6 +120,7 @@ const metrics = {
     fail: num(/^ℹ fail (\d+)/m),
   },
   acceptance: { ...acceptance, exitCode: Number(a["acceptance-exit"]) },
+  agentTests,
   success: Number(a["acceptance-exit"]) === 0 && acceptance.total > 0 && acceptance.passed === acceptance.total,
   diff: {
     files,

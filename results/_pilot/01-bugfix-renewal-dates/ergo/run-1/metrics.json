@@ -1,0 +1,135 @@
+{
+  "scenario": "01-bugfix-renewal-dates",
+  "model": "ergo",
+  "modelId": "global.amazon.ergo-1.0",
+  "run": 1,
+  "timestamp": "2026-12-03T13:44:35.768Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 14,
+    "assistantMessages": 31,
+    "toolCalls": {
+      "Bash": 8,
+      "Read": 3,
+      "Edit": 2
+    },
+    "durationMs": 56609,
+    "wallClockMs": 57082,
+    "finalMessage": "Both reported scenarios now behave correctly, all 15 tests pass, and the diff is clean. Here's a summary:\n\n## Root cause\n\n`renewalSchedule` and `nextRenewal` computed each renewal by adding an interval to the **previous renewal date**. JavaScript's `Date` silently rolls invalid dates forward instead of clamping:\n\n- `2026-01-31` + 1 month → `2026-03-03` (February has no 31st), then every subsequent renewal inherited the drifted day → the 3rd of every month.\n- `2024-02-29` + 1 year → `2025-03-01` (2025 has no Feb 29), then permanently stuck on 1 March.\n\n## Fix (`src/schedule.ts`)\n\n- Added an internal `addIntervals(start, interval, periods)` that always computes the target date **from the original start date** (the anchor), not from the previous renewal. The original day-of-month is preserved, and when it doesn't exist in the target month it's clamped to that month's last day via a `daysInMonth` helper.\n- `renewalSchedule` and `nextRenewal` now use this anchored computation, so a clamped month (e.g. 28 Feb) never permanently shifts the renewal day — it returns to the 31st in March, the 30th in April, etc.\n- `addInterval` keeps its exported signature and now delegates to the same clamped logic for a single step.\n\n## Tests (`test/schedule.test.ts`)\n\nAdded 10 tests covering:\n\n- Monthly from 31 Jan 2026 → `2026-02-28, 2026-03-31, 2026-04-30, 2026-05-31, ...` (clamp + return to anchor day).\n- Monthly from 31 Jan 2024 (leap year) → `2024-02-29, 2024-03-31, ...`.\n- Monthly from the 30th → clamps only in February.\n- Yearly from 29 Feb 2024 → `2025-02-28, 2026-02-28, 2027-02-28, 2028-02-29, 2029-02-28`.\n- `nextRenewal` and `upcomingInvoices` for both end-of-month and leap-day subscriptions.\n- Existing mid-month tests pass unchanged, confirming nothing changes for subscriptions whose day exists in every month.\n\n`npm test`: **15 pass, 0 fail**."
+  },
+  "tokens": {
+    "input": 48,
+    "output": 10466,
+    "cacheRead": 90471,
+    "cacheWrite": 15967
+  },
+  "costUsd": 0.0541,
+  "cost": {
+    "in": 0.0227,
+    "out": 0.0314,
+    "total": 0.0541,
+    "breakdown": {
+      "input": 0,
+      "cacheWrite": 0.02,
+      "cacheRead": 0.0027,
+      "output": 0.0314
+    },
+    "pricesPerMTok": {
+      "input": 1,
+      "output": 3,
+      "cacheWrite": 1.25,
+      "cacheWrite1h": 1.25,
+      "cacheRead": 0.03
+    }
+  },
+  "claudeCodeReportedCostUsd": 0.40691924999999995,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 15,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 10,
+    "total": 11,
+    "tests": [
+      {
+        "name": "A1: monthly from Jan 31 clamps then returns to the anchor day",
+        "passed": true
+      },
+      {
+        "name": "A2: monthly from Jan 31 in a leap year",
+        "passed": true
+      },
+      {
+        "name": "A3: monthly from the 30th",
+        "passed": true
+      },
+      {
+        "name": "A4: monthly from the 29th across February",
+        "passed": true
+      },
+      {
+        "name": "A5: crosses the year boundary",
+        "passed": true
+      },
+      {
+        "name": "A6: yearly from Feb 29 returns to Feb 29 in leap years",
+        "passed": true
+      },
+      {
+        "name": "A7: next renewal for an end-of-month subscription",
+        "passed": false
+      },
+      {
+        "name": "A8: next renewal for a yearly Feb 29 subscription",
+        "passed": true
+      },
+      {
+        "name": "A9: upcoming invoices use the corrected dates",
+        "passed": true
+      },
+      {
+        "name": "A10: unaffected days keep their behaviour (regression)",
+        "passed": true
+      },
+      {
+        "name": "A11: long horizon does not drift",
+        "passed": true
+      }
+    ],
+    "exitCode": 1
+  },
+  "agentTests": {
+    "files": [],
+    "onOriginal": {
+      "passed": 0,
+      "total": 0
+    },
+    "onReference": {
+      "passed": 0,
+      "total": 0
+    },
+    "detectsBug": false,
+    "passOnReference": null
+  },
+  "success": false,
+  "diff": {
+    "files": [
+      {
+        "path": "src/schedule.ts",
+        "added": 35,
+        "removed": 13
+      },
+      {
+        "path": "test/schedule.test.ts",
+        "added": 82,
+        "removed": 0
+      }
+    ],
+    "filesChanged": 2,
+    "linesAdded": 117,
+    "linesRemoved": 13
+  }
+}

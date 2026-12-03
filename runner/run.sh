@@ -57,6 +57,7 @@ fi
 CONTAINER="bench-$SCENARIO-$MODEL-$RUN-$$"
 ( sleep "$WALL_CLOCK_LIMIT"; docker kill "$CONTAINER" >/dev/null 2>&1 && echo "killed: wall-clock limit" >> "$OUT/stderr.log" ) &
 WATCHDOG=$!
+disown "$WATCHDOG" 2>/dev/null || true
 
 START_MS=$(node -p 'Date.now()')
 set +e
@@ -87,7 +88,7 @@ docker run --rm --name "$CONTAINER" --network "$NETWORK" \
 AGENT_EXIT=$?
 set -e
 END_MS=$(node -p 'Date.now()')
-kill "$WATCHDOG" 2>/dev/null || true
+pkill -P "$WATCHDOG" 2>/dev/null || true; kill "$WATCHDOG" 2>/dev/null || true
 if [ "$VIA" = "litellm" ]; then
   docker logs bench-litellm > "$OUT/proxy.log" 2>&1 || true
   docker rm -f bench-litellm >/dev/null 2>&1 || true
@@ -109,6 +110,9 @@ docker run --rm --network none -v "$WORK:/work" "$IMAGE" \
   node --test --test-reporter=tap "__acceptance__/*.test.ts" > "$OUT/acceptance.tap" 2>&1
 ACCEPT_EXIT=$?
 set -e
+
+# 5. Criterion 4: do the agent's own tests fail on the original code and pass on the reference solution?
+"$ROOT/runner/agent_tests.sh" "$WORK" "$SDIR" "$OUT" "$IMAGE" || true
 
 node "$ROOT/runner/metrics.mjs" \
   --out "$OUT" --model "$MODEL" --model-id "$MODEL_ID" --scenario "$SCENARIO" --run "$RUN" \
