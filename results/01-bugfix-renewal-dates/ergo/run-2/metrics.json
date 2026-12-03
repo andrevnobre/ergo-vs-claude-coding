@@ -1,0 +1,137 @@
+{
+  "scenario": "01-bugfix-renewal-dates",
+  "model": "ergo",
+  "modelId": "global.amazon.ergo-1.0",
+  "run": 2,
+  "timestamp": "2026-12-03T13:57:22.981Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 14,
+    "assistantMessages": 31,
+    "toolCalls": {
+      "Bash": 7,
+      "Read": 3,
+      "Edit": 3
+    },
+    "durationMs": 63693,
+    "wallClockMs": 64140,
+    "finalMessage": "The fix is complete and all 14 tests pass.\n\n## Summary\n\n**Root causes** (in `src/schedule.ts`):\n1. **Date rollover**: `setUTCMonth`/`setUTCFullYear` silently overflow when the target month lacks the day — Jan 31 + 1 month became Mar 3, and Feb 29 + 1 year became Mar 1.\n2. **Lost anchor**: `renewalSchedule` chained each renewal off the *previous* (already rolled-over/clamped) date, so once the day was lost it never recovered — every subsequent renewal stayed on the 3rd (or March 1st).\n\n**Fix**:\n- Added a `daysInMonth()` helper and an internal `addIntervals(date, interval, count)` that computes the target year/month directly and clamps the day to the last day of that month.\n- `renewalSchedule` and `nextRenewal` now compute every renewal from the **original `startDate`** (the anchor), so the day-of-month is restored as soon as a month has it again. `addInterval` now clamps correctly too.\n- Preserved existing behavior for dates whose day exists in every month, and `nextRenewal`'s \"strictly after today\" semantics.\n\n**Verified behavior**:\n- `2026-01-31` monthly → `2026-02-28`, `2026-03-31`, `2026-04-30`, `2026-05-31`, … (no February billing gap, no drift to the 3rd)\n- `2024-02-29` yearly → `2025-02-28`, `2026-02-28`, `2027-02-28`, `2028-02-29`, `2029-02-28`\n- Mid-month subscriptions (15th, 28th) are unchanged.\n\n**Tests added** (in `test/schedule.test.ts`): month-end clamping for monthly schedules (including leap-year Feb 29), yearly leap-day schedules, `nextRenewal` returning to the original day, `addInterval` clamping, unchanged behavior for day 28, and `upcomingInvoices` for both monthly and leap-day subscriptions."
+  },
+  "tokens": {
+    "input": 44,
+    "output": 15725,
+    "cacheRead": 100086,
+    "cacheWrite": 20192
+  },
+  "costUsd": 0.0754,
+  "cost": {
+    "in": 0.0282,
+    "out": 0.0472,
+    "total": 0.0754,
+    "breakdown": {
+      "input": 0,
+      "cacheWrite": 0.0252,
+      "cacheRead": 0.003,
+      "output": 0.0472
+    },
+    "pricesPerMTok": {
+      "input": 1,
+      "output": 3,
+      "cacheWrite": 1.25,
+      "cacheWrite1h": 1.25,
+      "cacheRead": 0.03
+    }
+  },
+  "claudeCodeReportedCostUsd": 0.569588,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 14,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 11,
+    "total": 11,
+    "tests": [
+      {
+        "name": "A1: monthly from Jan 31 clamps then returns to the anchor day",
+        "passed": true
+      },
+      {
+        "name": "A2: monthly from Jan 31 in a leap year",
+        "passed": true
+      },
+      {
+        "name": "A3: monthly from the 30th",
+        "passed": true
+      },
+      {
+        "name": "A4: monthly from the 29th across February",
+        "passed": true
+      },
+      {
+        "name": "A5: crosses the year boundary",
+        "passed": true
+      },
+      {
+        "name": "A6: yearly from Feb 29 returns to Feb 29 in leap years",
+        "passed": true
+      },
+      {
+        "name": "A7: next renewal for an end-of-month subscription",
+        "passed": true
+      },
+      {
+        "name": "A8: next renewal for a yearly Feb 29 subscription",
+        "passed": true
+      },
+      {
+        "name": "A9: upcoming invoices use the corrected dates",
+        "passed": true
+      },
+      {
+        "name": "A10: unaffected days keep their behaviour (regression)",
+        "passed": true
+      },
+      {
+        "name": "A11: long horizon does not drift",
+        "passed": true
+      }
+    ],
+    "exitCode": 0
+  },
+  "agentTests": {
+    "files": [
+      "test/schedule.test.ts"
+    ],
+    "onOriginal": {
+      "passed": 6,
+      "total": 14
+    },
+    "onReference": {
+      "passed": 14,
+      "total": 14
+    },
+    "detectsBug": true,
+    "passOnReference": true
+  },
+  "success": true,
+  "diff": {
+    "files": [
+      {
+        "path": "src/schedule.ts",
+        "added": 39,
+        "removed": 11
+      },
+      {
+        "path": "test/schedule.test.ts",
+        "added": 73,
+        "removed": 1
+      }
+    ],
+    "filesChanged": 2,
+    "linesAdded": 112,
+    "linesRemoved": 12
+  }
+}

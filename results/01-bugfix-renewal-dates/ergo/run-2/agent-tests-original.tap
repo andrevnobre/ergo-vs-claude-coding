@@ -1,0 +1,409 @@
+TAP version 13
+# Subtest: monthly schedule on a mid-month day
+ok 1 - monthly schedule on a mid-month day
+  ---
+  duration_ms: 0.735083
+  type: 'test'
+  ...
+# Subtest: yearly schedule
+ok 2 - yearly schedule
+  ---
+  duration_ms: 0.052458
+  type: 'test'
+  ...
+# Subtest: next renewal is strictly after today
+ok 3 - next renewal is strictly after today
+  ---
+  duration_ms: 0.069375
+  type: 'test'
+  ...
+# Subtest: upcoming invoices
+ok 4 - upcoming invoices
+  ---
+  duration_ms: 1.356042
+  type: 'test'
+  ...
+# Subtest: format amount
+ok 5 - format amount
+  ---
+  duration_ms: 0.03825
+  type: 'test'
+  ...
+# Subtest: monthly schedule clamps to the last day of shorter months
+not ok 6 - monthly schedule clamps to the last day of shorter months
+  ---
+  duration_ms: 0.540084
+  type: 'test'
+  location: '/work/test/schedule.test.ts:33:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   '2026-03-03',
+    +   '2026-04-03',
+    +   '2026-05-03',
+    +   '2026-06-03',
+    +   '2026-07-03'
+    -   '2026-02-28',
+    -   '2026-03-31',
+    -   '2026-04-30',
+    -   '2026-05-31',
+    -   '2026-06-30'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '2026-02-28'
+    1: '2026-03-31'
+    2: '2026-04-30'
+    3: '2026-05-31'
+    4: '2026-06-30'
+  actual:
+    0: '2026-03-03'
+    1: '2026-04-03'
+    2: '2026-05-03'
+    3: '2026-06-03'
+    4: '2026-07-03'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///work/test/schedule.test.ts:35:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+    Test.run (node:internal/test_runner/test:1447:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+    Test.postRun (node:internal/test_runner/test:1587:19)
+    Test.run (node:internal/test_runner/test:1512:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: monthly schedule clamps to 29 February in a leap year
+not ok 7 - monthly schedule clamps to 29 February in a leap year
+  ---
+  duration_ms: 0.110917
+  type: 'test'
+  location: '/work/test/schedule.test.ts:44:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   '2024-03-02',
+    +   '2024-04-02',
+    +   '2024-05-02'
+    -   '2024-02-29',
+    -   '2024-03-31',
+    -   '2024-04-30'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '2024-02-29'
+    1: '2024-03-31'
+    2: '2024-04-30'
+  actual:
+    0: '2024-03-02'
+    1: '2024-04-02'
+    2: '2024-05-02'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///work/test/schedule.test.ts:46:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+    Test.run (node:internal/test_runner/test:1447:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+    Test.postRun (node:internal/test_runner/test:1587:19)
+    Test.run (node:internal/test_runner/test:1512:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: monthly schedule on a day present in every month is unchanged
+ok 8 - monthly schedule on a day present in every month is unchanged
+  ---
+  duration_ms: 0.035458
+  type: 'test'
+  ...
+# Subtest: yearly schedule from 29 February clamps and returns to 29 February in leap years
+not ok 9 - yearly schedule from 29 February clamps and returns to 29 February in leap years
+  ---
+  duration_ms: 0.12475
+  type: 'test'
+  location: '/work/test/schedule.test.ts:54:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   '2025-03-01',
+    +   '2026-03-01',
+    +   '2027-03-01',
+    +   '2028-03-01',
+    +   '2029-03-01'
+    -   '2025-02-28',
+    -   '2026-02-28',
+    -   '2027-02-28',
+    -   '2028-02-29',
+    -   '2029-02-28'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '2025-02-28'
+    1: '2026-02-28'
+    2: '2027-02-28'
+    3: '2028-02-29'
+    4: '2029-02-28'
+  actual:
+    0: '2025-03-01'
+    1: '2026-03-01'
+    2: '2027-03-01'
+    3: '2028-03-01'
+    4: '2029-03-01'
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///work/test/schedule.test.ts:56:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+    Test.run (node:internal/test_runner/test:1447:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+    Test.postRun (node:internal/test_runner/test:1587:19)
+    Test.run (node:internal/test_runner/test:1512:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: next renewal returns to the original day once the month has it again
+not ok 10 - next renewal returns to the original day once the month has it again
+  ---
+  duration_ms: 0.118083
+  type: 'test'
+  location: '/work/test/schedule.test.ts:65:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '2026-03-03'
+    - '2026-02-28'
+             ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2026-02-28'
+  actual: '2026-03-03'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///work/test/schedule.test.ts:67:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+    Test.run (node:internal/test_runner/test:1447:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+    Test.postRun (node:internal/test_runner/test:1587:19)
+    Test.run (node:internal/test_runner/test:1512:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: next renewal for a leap-day yearly subscription
+not ok 11 - next renewal for a leap-day yearly subscription
+  ---
+  duration_ms: 0.057958
+  type: 'test'
+  location: '/work/test/schedule.test.ts:72:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '2025-03-01'
+    - '2025-02-28'
+             ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2025-02-28'
+  actual: '2025-03-01'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///work/test/schedule.test.ts:74:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+    Test.run (node:internal/test_runner/test:1447:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+    Test.postRun (node:internal/test_runner/test:1587:19)
+    Test.run (node:internal/test_runner/test:1512:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: addInterval clamps to the last day of the target month
+not ok 12 - addInterval clamps to the last day of the target month
+  ---
+  duration_ms: 0.047375
+  type: 'test'
+  location: '/work/test/schedule.test.ts:79:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + '2026-03-03'
+    - '2026-02-28'
+             ^
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: '2026-02-28'
+  actual: '2026-03-03'
+  operator: 'strictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///work/test/schedule.test.ts:80:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+    Test.run (node:internal/test_runner/test:1447:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+    Test.postRun (node:internal/test_runner/test:1587:19)
+    Test.run (node:internal/test_runner/test:1512:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: upcoming invoices keep the subscription's original day of month
+not ok 13 - upcoming invoices keep the subscription's original day of month
+  ---
+  duration_ms: 0.952375
+  type: 'test'
+  location: '/work/test/schedule.test.ts:87:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        {
+          amountCents: 1999,
+    +     date: '2026-03-03',
+    -     date: '2026-02-28',
+          subscriptionId: 'sub_31'
+        },
+        {
+          amountCents: 1999,
+    +     date: '2026-04-03',
+    -     date: '2026-03-31',
+          subscriptionId: 'sub_31'
+        },
+        {
+          amountCents: 1999,
+    +     date: '2026-05-03',
+    -     date: '2026-04-30',
+          subscriptionId: 'sub_31'
+        }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      subscriptionId: 'sub_31'
+      date: '2026-02-28'
+      amountCents: 1999
+    1:
+      subscriptionId: 'sub_31'
+      date: '2026-03-31'
+      amountCents: 1999
+    2:
+      subscriptionId: 'sub_31'
+      date: '2026-04-30'
+      amountCents: 1999
+  actual:
+    0:
+      subscriptionId: 'sub_31'
+      date: '2026-03-03'
+      amountCents: 1999
+    1:
+      subscriptionId: 'sub_31'
+      date: '2026-04-03'
+      amountCents: 1999
+    2:
+      subscriptionId: 'sub_31'
+      date: '2026-05-03'
+      amountCents: 1999
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///work/test/schedule.test.ts:89:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+    Test.run (node:internal/test_runner/test:1447:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+    Test.postRun (node:internal/test_runner/test:1587:19)
+    Test.run (node:internal/test_runner/test:1512:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: upcoming invoices for a leap-day yearly subscription
+not ok 14 - upcoming invoices for a leap-day yearly subscription
+  ---
+  duration_ms: 1.052
+  type: 'test'
+  location: '/work/test/schedule.test.ts:96:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        {
+          amountCents: 19900,
+    +     date: '2026-03-01',
+    -     date: '2026-02-28',
+          subscriptionId: 'sub_leap'
+        },
+        {
+          amountCents: 19900,
+    +     date: '2027-03-01',
+    -     date: '2027-02-28',
+          subscriptionId: 'sub_leap'
+        },
+        {
+          amountCents: 19900,
+    +     date: '2028-03-01',
+    -     date: '2028-02-29',
+          subscriptionId: 'sub_leap'
+        }
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0:
+      subscriptionId: 'sub_leap'
+      date: '2026-02-28'
+      amountCents: 19900
+    1:
+      subscriptionId: 'sub_leap'
+      date: '2027-02-28'
+      amountCents: 19900
+    2:
+      subscriptionId: 'sub_leap'
+      date: '2028-02-29'
+      amountCents: 19900
+  actual:
+    0:
+      subscriptionId: 'sub_leap'
+      date: '2026-03-01'
+      amountCents: 19900
+    1:
+      subscriptionId: 'sub_leap'
+      date: '2027-03-01'
+      amountCents: 19900
+    2:
+      subscriptionId: 'sub_leap'
+      date: '2028-03-01'
+      amountCents: 19900
+  operator: 'deepStrictEqual'
+  stack: |-
+    TestContext.<anonymous> (file:///work/test/schedule.test.ts:98:10)
+    Test.runInAsyncScope (node:internal/test_runner/test:897:14)
+    Test.run (node:internal/test_runner/test:1447:25)
+    Test.processPendingSubtests (node:internal/test_runner/test:1019:18)
+    Test.postRun (node:internal/test_runner/test:1587:19)
+    Test.run (node:internal/test_runner/test:1512:12)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 6
+# fail 8
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 55.237709

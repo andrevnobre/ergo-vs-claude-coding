@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: monthly schedule on a mid-month day
+ok 1 - monthly schedule on a mid-month day
+  ---
+  duration_ms: 0.671417
+  type: 'test'
+  ...
+# Subtest: yearly schedule
+ok 2 - yearly schedule
+  ---
+  duration_ms: 0.055166
+  type: 'test'
+  ...
+# Subtest: next renewal is strictly after today
+ok 3 - next renewal is strictly after today
+  ---
+  duration_ms: 0.078333
+  type: 'test'
+  ...
+# Subtest: upcoming invoices
+ok 4 - upcoming invoices
+  ---
+  duration_ms: 1.320833
+  type: 'test'
+  ...
+# Subtest: format amount
+ok 5 - format amount
+  ---
+  duration_ms: 0.044875
+  type: 'test'
+  ...
+# Subtest: monthly on the 31st clamps to month end and returns to the original day
+ok 6 - monthly on the 31st clamps to month end and returns to the original day
+  ---
+  duration_ms: 0.066375
+  type: 'test'
+  ...
+# Subtest: monthly on the 30th and 29th clamp in February
+ok 7 - monthly on the 30th and 29th clamp in February
+  ---
+  duration_ms: 0.068917
+  type: 'test'
+  ...
+# Subtest: monthly on the 31st in a leap year uses 29 February
+ok 8 - monthly on the 31st in a leap year uses 29 February
+  ---
+  duration_ms: 0.035709
+  type: 'test'
+  ...
+# Subtest: monthly schedule crosses the year boundary
+ok 9 - monthly schedule crosses the year boundary
+  ---
+  duration_ms: 0.054542
+  type: 'test'
+  ...
+# Subtest: yearly on 29 February renews on 28 February, and 29 February in leap years
+ok 10 - yearly on 29 February renews on 28 February, and 29 February in leap years
+  ---
+  duration_ms: 0.077
+  type: 'test'
+  ...
+# Subtest: next renewal for end-of-month subscriptions
+ok 11 - next renewal for end-of-month subscriptions
+  ---
+  duration_ms: 0.05175
+  type: 'test'
+  ...
+# Subtest: upcoming invoices for an end-of-month subscription
+ok 12 - upcoming invoices for an end-of-month subscription
+  ---
+  duration_ms: 1.487959
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 53.970958

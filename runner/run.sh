@@ -55,7 +55,7 @@ else
 fi
 
 CONTAINER="bench-$SCENARIO-$MODEL-$RUN-$$"
-( sleep "$WALL_CLOCK_LIMIT"; docker kill "$CONTAINER" >/dev/null 2>&1 && echo "killed: wall-clock limit" >> "$OUT/stderr.log" ) &
+( exec 2>/dev/null; sleep "$WALL_CLOCK_LIMIT"; docker kill "$CONTAINER" >/dev/null 2>&1 && echo "killed: wall-clock limit" >> "$OUT/stderr.log" ) &
 WATCHDOG=$!
 disown "$WATCHDOG" 2>/dev/null || true
 

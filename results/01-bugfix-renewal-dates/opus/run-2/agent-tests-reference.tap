@@ -1,0 +1,88 @@
+TAP version 13
+# Subtest: monthly schedule on a mid-month day
+ok 1 - monthly schedule on a mid-month day
+  ---
+  duration_ms: 0.697709
+  type: 'test'
+  ...
+# Subtest: yearly schedule
+ok 2 - yearly schedule
+  ---
+  duration_ms: 0.053833
+  type: 'test'
+  ...
+# Subtest: next renewal is strictly after today
+ok 3 - next renewal is strictly after today
+  ---
+  duration_ms: 0.07475
+  type: 'test'
+  ...
+# Subtest: upcoming invoices
+ok 4 - upcoming invoices
+  ---
+  duration_ms: 1.347
+  type: 'test'
+  ...
+# Subtest: format amount
+ok 5 - format amount
+  ---
+  duration_ms: 0.041167
+  type: 'test'
+  ...
+# Subtest: monthly plan on the 31st clamps to month end and restores the original day
+ok 6 - monthly plan on the 31st clamps to month end and restores the original day
+  ---
+  duration_ms: 0.064209
+  type: 'test'
+  ...
+# Subtest: monthly plan on the 31st uses 29 Feb in a leap year
+ok 7 - monthly plan on the 31st uses 29 Feb in a leap year
+  ---
+  duration_ms: 0.040417
+  type: 'test'
+  ...
+# Subtest: monthly plan on the 30th clamps only in February
+ok 8 - monthly plan on the 30th clamps only in February
+  ---
+  duration_ms: 0.040292
+  type: 'test'
+  ...
+# Subtest: monthly schedule crosses the year boundary
+ok 9 - monthly schedule crosses the year boundary
+  ---
+  duration_ms: 0.050041
+  type: 'test'
+  ...
+# Subtest: yearly plan on 29 Feb renews on 28 Feb in common years and 29 Feb in leap years
+ok 10 - yearly plan on 29 Feb renews on 28 Feb in common years and 29 Feb in leap years
+  ---
+  duration_ms: 0.069833
+  type: 'test'
+  ...
+# Subtest: next renewal for end-of-month plans
+ok 11 - next renewal for end-of-month plans
+  ---
+  duration_ms: 0.052375
+  type: 'test'
+  ...
+# Subtest: upcoming invoices for a leap-day yearly plan
+ok 12 - upcoming invoices for a leap-day yearly plan
+  ---
+  duration_ms: 0.841875
+  type: 'test'
+  ...
+# Subtest: upcoming invoices for an end-of-month monthly plan
+ok 13 - upcoming invoices for an end-of-month monthly plan
+  ---
+  duration_ms: 0.868375
+  type: 'test'
+  ...
+1..13
+# tests 13
+# suites 0
+# pass 13
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 53.424084

@@ -1,0 +1,136 @@
+{
+  "scenario": "01-bugfix-renewal-dates",
+  "model": "opus",
+  "modelId": "global.anthropic.claude-opus-5-5",
+  "run": 1,
+  "timestamp": "2026-12-03T13:55:51.430Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 7,
+    "assistantMessages": 13,
+    "toolCalls": {
+      "Bash": 5,
+      "Edit": 1
+    },
+    "durationMs": 51554,
+    "wallClockMs": 53305,
+    "finalMessage": "I fixed the bug in `src/schedule.ts`, and all 12 tests pass: the 5 existing ones and 7 new ones. I ran the new tests against the old code first and they failed there, so they do catch the bug.\n\n**Cause:** There were two problems.\n1. When you add a month to a JavaScript date and the day doesn't exist in the target month, the date spills into the next month. So 31 Jan + 1 month became 3 March, and 29 Feb 2024 + 1 year became 1 March 2025.\n2. Each renewal was calculated from the previous one, so once a date had slipped it stayed wrong: every later renewal fell on the 3rd, or on 1 March.\n\n**Fix:**\n- A new `addIntervals(date, interval, n)` adds a number of months (12 per year) and uses the last day of the month when the original day doesn't exist there.\n- A new `renewalDate(sub, n)` always calculates the n-th renewal from the start date. A shortened date like 28 Feb therefore never affects later renewals, and the day goes back to the 31st (or 29 Feb) when the month has it.\n- `renewalSchedule` and `nextRenewal` now use this. `addInterval` is still exported and works the same way, just without the spill-over. Subscriptions whose day exists in every month get exactly the same dates as before, and the original tests confirm this.\n\n**New tests** (in `test/schedule.test.ts`):\n- A monthly plan from 31 Jan renews on 28 Feb, 31 Mar, 30 Apr, 31 May, 30 Jun and 31 Jul.\n- Plans starting on the 29th and 30th, including 29 Feb in a leap year (2028).\n- A schedule that crosses into a new year.\n- An annual plan from 29 Feb 2024 renews on 28 Feb in 2025–2027 and 29 Feb in 2028.\n- `nextRenewal` and `upcomingInvoices` for these subscriptions.\n\n**Not covered by this change:**\n- **Existing records:** this only fixes how dates are calculated. Customers already affected may still need finance or support to correct them by hand: the first customer was never billed for February, and the second was renewed on 1 March 2025.\n- **Possible separate problem:** `upcomingInvoices` in `src/invoices.ts` only looks through the first 1,000 renewals. Beyond that, `indexOf` returns -1 and the results would be wrong. That's over 80 years for a monthly plan, so it's unlikely to matter, and I didn't change it."
+  },
+  "tokens": {
+    "input": 14,
+    "output": 6187,
+    "cacheRead": 23300,
+    "cacheWrite": 10224
+  },
+  "costUsd": 0.1796,
+  "cost": {
+    "in": 0.0559,
+    "out": 0.1237,
+    "total": 0.1796,
+    "breakdown": {
+      "input": 0.0001,
+      "cacheWrite": 0.0511,
+      "cacheRead": 0.0047,
+      "output": 0.1237
+    },
+    "pricesPerMTok": {
+      "input": 4,
+      "output": 20,
+      "cacheWrite": 5,
+      "cacheWrite1h": 8,
+      "cacheRead": 0.2
+    }
+  },
+  "claudeCodeReportedCostUsd": 0.179576,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 12,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 10,
+    "total": 11,
+    "tests": [
+      {
+        "name": "A1: monthly from Jan 31 clamps then returns to the anchor day",
+        "passed": true
+      },
+      {
+        "name": "A2: monthly from Jan 31 in a leap year",
+        "passed": true
+      },
+      {
+        "name": "A3: monthly from the 30th",
+        "passed": true
+      },
+      {
+        "name": "A4: monthly from the 29th across February",
+        "passed": true
+      },
+      {
+        "name": "A5: crosses the year boundary",
+        "passed": true
+      },
+      {
+        "name": "A6: yearly from Feb 29 returns to Feb 29 in leap years",
+        "passed": true
+      },
+      {
+        "name": "A7: next renewal for an end-of-month subscription",
+        "passed": false
+      },
+      {
+        "name": "A8: next renewal for a yearly Feb 29 subscription",
+        "passed": true
+      },
+      {
+        "name": "A9: upcoming invoices use the corrected dates",
+        "passed": true
+      },
+      {
+        "name": "A10: unaffected days keep their behaviour (regression)",
+        "passed": true
+      },
+      {
+        "name": "A11: long horizon does not drift",
+        "passed": true
+      }
+    ],
+    "exitCode": 1
+  },
+  "agentTests": {
+    "files": [
+      "test/schedule.test.ts"
+    ],
+    "onOriginal": {
+      "passed": 5,
+      "total": 12
+    },
+    "onReference": {
+      "passed": 12,
+      "total": 12
+    },
+    "detectsBug": true,
+    "passOnReference": true
+  },
+  "success": false,
+  "diff": {
+    "files": [
+      {
+        "path": "src/schedule.ts",
+        "added": 34,
+        "removed": 14
+      },
+      {
+        "path": "test/schedule.test.ts",
+        "added": 65,
+        "removed": 0
+      }
+    ],
+    "filesChanged": 2,
+    "linesAdded": 99,
+    "linesRemoved": 14
+  }
+}

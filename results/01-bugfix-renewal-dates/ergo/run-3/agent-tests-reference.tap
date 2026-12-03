@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: monthly schedule on a mid-month day
+ok 1 - monthly schedule on a mid-month day
+  ---
+  duration_ms: 0.759334
+  type: 'test'
+  ...
+# Subtest: yearly schedule
+ok 2 - yearly schedule
+  ---
+  duration_ms: 0.057083
+  type: 'test'
+  ...
+# Subtest: next renewal is strictly after today
+ok 3 - next renewal is strictly after today
+  ---
+  duration_ms: 0.081625
+  type: 'test'
+  ...
+# Subtest: upcoming invoices
+ok 4 - upcoming invoices
+  ---
+  duration_ms: 1.352166
+  type: 'test'
+  ...
+# Subtest: format amount
+ok 5 - format amount
+  ---
+  duration_ms: 0.040333
+  type: 'test'
+  ...
+# Subtest: addInterval clamps to the last day of a shorter month
+ok 6 - addInterval clamps to the last day of a shorter month
+  ---
+  duration_ms: 0.080291
+  type: 'test'
+  ...
+# Subtest: monthly schedule clamps to month end and restores the original day
+ok 7 - monthly schedule clamps to month end and restores the original day
+  ---
+  duration_ms: 0.033875
+  type: 'test'
+  ...
+# Subtest: monthly schedule on the 30th clamps to February then returns to the 30th
+ok 8 - monthly schedule on the 30th clamps to February then returns to the 30th
+  ---
+  duration_ms: 0.033125
+  type: 'test'
+  ...
+# Subtest: monthly schedule handles leap-year February
+ok 9 - monthly schedule handles leap-year February
+  ---
+  duration_ms: 0.043917
+  type: 'test'
+  ...
+# Subtest: monthly schedule on a day present in every month is unchanged
+ok 10 - monthly schedule on a day present in every month is unchanged
+  ---
+  duration_ms: 0.061958
+  type: 'test'
+  ...
+# Subtest: yearly schedule from 29 February clamps in common years and returns in leap years
+ok 11 - yearly schedule from 29 February clamps in common years and returns in leap years
+  ---
+  duration_ms: 0.039583
+  type: 'test'
+  ...
+# Subtest: next renewal after a clamped month goes back to the original day
+ok 12 - next renewal after a clamped month goes back to the original day
+  ---
+  duration_ms: 0.0445
+  type: 'test'
+  ...
+# Subtest: upcoming invoices include the first billing for a subscription that hasn't started
+ok 13 - upcoming invoices include the first billing for a subscription that hasn't started
+  ---
+  duration_ms: 0.894708
+  type: 'test'
+  ...
+# Subtest: upcoming invoices for end-of-month subscriptions do not drift
+ok 14 - upcoming invoices for end-of-month subscriptions do not drift
+  ---
+  duration_ms: 1.299541
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 54.789583

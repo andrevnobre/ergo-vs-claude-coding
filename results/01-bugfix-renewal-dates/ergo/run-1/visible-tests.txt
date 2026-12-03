@@ -1,0 +1,24 @@
+
+> subscriptions@1.0.0 test
+> node --test "test/**/*.test.ts"
+
+✔ monthly schedule on a mid-month day (1.4695ms)
+✔ yearly schedule (0.127875ms)
+✔ next renewal is strictly after today (0.126ms)
+✔ upcoming invoices (2.585375ms)
+✔ monthly schedule from the 31st clamps to month end, then returns to the 31st (0.185167ms)
+✔ monthly schedule from the 30th clamps to February's last day (0.237542ms)
+✔ yearly schedule from 29 February clamps to 28 February and returns on leap years (0.209708ms)
+✔ next renewal for an end-of-month subscription stays anchored (0.109875ms)
+✔ next renewal for a leap-day subscription is 28 February in non-leap years (0.300083ms)
+✔ upcoming invoices for a leap-day subscription use the clamped dates (3.82025ms)
+✔ upcoming invoices for a 31st subscription do not drift (2.750292ms)
+✔ format amount (0.284875ms)
+ℹ tests 12
+ℹ suites 0
+ℹ pass 12
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 126.290458

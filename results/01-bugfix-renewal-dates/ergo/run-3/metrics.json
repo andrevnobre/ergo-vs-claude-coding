@@ -1,0 +1,142 @@
+{
+  "scenario": "01-bugfix-renewal-dates",
+  "model": "ergo",
+  "modelId": "global.amazon.ergo-1.0",
+  "run": 3,
+  "timestamp": "2026-12-03T13:59:05.992Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 18,
+    "assistantMessages": 38,
+    "toolCalls": {
+      "Bash": 7,
+      "Read": 4,
+      "Edit": 6
+    },
+    "durationMs": 87274,
+    "wallClockMs": 87936,
+    "finalMessage": "The fix is complete and all 14 tests pass. Here's a summary:\n\n## Root cause\n\n`addInterval` used `setUTCMonth` / `setUTCFullYear` directly on the current date. JavaScript overflows dates that don't exist in the target month:\n- `31 Jan + 1 month` → `3 Mar` (February has no 31st)\n- `29 Feb 2024 + 1 year` → `1 Mar 2025`\n\nBecause `renewalSchedule` chained each step from the previous (already-overflowed) date, the original day was permanently lost, so every later renewal stayed on the 3rd / 1st.\n\n## Fix (`src/schedule.ts`)\n\n- Added an anchor-based `addIntervals(date, interval, count)` helper: it always derives the target date from the **original start date**, not the previous renewal.\n- Before changing month/year it sets the date to the 1st (preventing overflow), then sets the day to `min(originalDay, daysInTargetMonth)` — clamping to the last day when the original day doesn't exist.\n- `renewalSchedule` and `nextRenewal` now compute each renewal from the start-date anchor, so the original day is restored as soon as a month has it again (31 Jan → 28 Feb → 31 Mar → 30 Apr → 31 May).\n- `addInterval` keeps its single-step API and now clamps correctly too (e.g. `2024-02-29` yearly → `2025-02-28`).\n- `src/invoices.ts`: also included the start date in the upcoming-invoice lookup, since `nextRenewal` returns the start date itself for subscriptions that haven't begun yet (previously produced an empty list via `indexOf` returning `-1`).\n\n## Tests added (`test/schedule.test.ts`)\n\n- Monthly 31st schedule: `2026-02-28, 2026-03-31, 2026-04-30, 2026-05-31, 2026-06-30`\n- Monthly 30th: clamps to February then returns to the 30th\n- Leap-year February (31 Jan 2024 → 29 Feb → 31 Mar)\n- Day-28 subscription unchanged across all months\n- Yearly 29 Feb: `2025-02-28, 2026-02-28, 2027-02-28, 2028-02-29, 2029-02-28`\n- `nextRenewal` strictly-after behavior across clamped months\n- `upcomingInvoices` for end-of-month monthly/annual subscriptions (no drift) and for a not-yet-started subscription\n- Direct `addInterval` clamping checks"
+  },
+  "tokens": {
+    "input": 64,
+    "output": 22023,
+    "cacheRead": 221404,
+    "cacheWrite": 30128
+  },
+  "costUsd": 0.1105,
+  "cost": {
+    "in": 0.0444,
+    "out": 0.0661,
+    "total": 0.1105,
+    "breakdown": {
+      "input": 0.0001,
+      "cacheWrite": 0.0377,
+      "cacheRead": 0.0066,
+      "output": 0.0661
+    },
+    "pricesPerMTok": {
+      "input": 1,
+      "output": 3,
+      "cacheWrite": 1.25,
+      "cacheWrite1h": 1.25,
+      "cacheRead": 0.03
+    }
+  },
+  "claudeCodeReportedCostUsd": 0.8498969999999999,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 14,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 11,
+    "total": 11,
+    "tests": [
+      {
+        "name": "A1: monthly from Jan 31 clamps then returns to the anchor day",
+        "passed": true
+      },
+      {
+        "name": "A2: monthly from Jan 31 in a leap year",
+        "passed": true
+      },
+      {
+        "name": "A3: monthly from the 30th",
+        "passed": true
+      },
+      {
+        "name": "A4: monthly from the 29th across February",
+        "passed": true
+      },
+      {
+        "name": "A5: crosses the year boundary",
+        "passed": true
+      },
+      {
+        "name": "A6: yearly from Feb 29 returns to Feb 29 in leap years",
+        "passed": true
+      },
+      {
+        "name": "A7: next renewal for an end-of-month subscription",
+        "passed": true
+      },
+      {
+        "name": "A8: next renewal for a yearly Feb 29 subscription",
+        "passed": true
+      },
+      {
+        "name": "A9: upcoming invoices use the corrected dates",
+        "passed": true
+      },
+      {
+        "name": "A10: unaffected days keep their behaviour (regression)",
+        "passed": true
+      },
+      {
+        "name": "A11: long horizon does not drift",
+        "passed": true
+      }
+    ],
+    "exitCode": 0
+  },
+  "agentTests": {
+    "files": [
+      "test/schedule.test.ts"
+    ],
+    "onOriginal": {
+      "passed": 6,
+      "total": 14
+    },
+    "onReference": {
+      "passed": 14,
+      "total": 14
+    },
+    "detectsBug": true,
+    "passOnReference": true
+  },
+  "success": true,
+  "diff": {
+    "files": [
+      {
+        "path": "src/invoices.ts",
+        "added": 3,
+        "removed": 1
+      },
+      {
+        "path": "src/schedule.ts",
+        "added": 36,
+        "removed": 9
+      },
+      {
+        "path": "test/schedule.test.ts",
+        "added": 92,
+        "removed": 1
+      }
+    ],
+    "filesChanged": 3,
+    "linesAdded": 131,
+    "linesRemoved": 11
+  }
+}

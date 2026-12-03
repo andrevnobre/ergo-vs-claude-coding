@@ -1,0 +1,25 @@
+
+> subscriptions@1.0.0 test
+> node --test "test/**/*.test.ts"
+
+✔ monthly schedule on a mid-month day (0.67875ms)
+✔ yearly schedule (0.0545ms)
+✔ next renewal is strictly after today (0.07275ms)
+✔ upcoming invoices (1.593083ms)
+✔ format amount (0.041709ms)
+✔ monthly plan on the 31st clamps to month end and restores the original day (0.059167ms)
+✔ monthly plan on the 31st uses 29 Feb in a leap year (0.032041ms)
+✔ monthly plan on the 30th clamps only in February (0.04075ms)
+✔ monthly schedule crosses the year boundary (0.048625ms)
+✔ yearly plan on 29 Feb renews on 28 Feb in common years and 29 Feb in leap years (0.076542ms)
+✔ next renewal for end-of-month plans (0.05125ms)
+✔ upcoming invoices for a leap-day yearly plan (1.239375ms)
+✔ upcoming invoices for an end-of-month monthly plan (1.3775ms)
+ℹ tests 13
+ℹ suites 0
+ℹ pass 13
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 50.943375
