@@ -1,0 +1,15 @@
+
+> sales-report@1.0.0 test
+> node --test "test/**/*.test.ts"
+
+✔ formats cents (0.32725ms)
+✔ totals by region (5.531916ms)
+✔ builds the report (0.088917ms)
+ℹ tests 3
+ℹ suites 0
+ℹ pass 3
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 51.546791

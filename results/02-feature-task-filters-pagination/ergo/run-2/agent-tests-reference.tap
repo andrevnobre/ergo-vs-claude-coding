@@ -1,0 +1,94 @@
+TAP version 13
+# Subtest: filters by a single status
+ok 1 - filters by a single status
+  ---
+  duration_ms: 12.383209
+  type: 'test'
+  ...
+# Subtest: filters by multiple comma-separated statuses
+ok 2 - filters by multiple comma-separated statuses
+  ---
+  duration_ms: 7.187958
+  type: 'test'
+  ...
+# Subtest: rejects invalid status values
+ok 3 - rejects invalid status values
+  ---
+  duration_ms: 6.385917
+  type: 'test'
+  ...
+# Subtest: filters by exact assignee and by none
+ok 4 - filters by exact assignee and by none
+  ---
+  duration_ms: 2.857666
+  type: 'test'
+  ...
+# Subtest: combines status and assignee filters
+ok 5 - combines status and assignee filters
+  ---
+  duration_ms: 1.617625
+  type: 'test'
+  ...
+# Subtest: defaults to a page size of 20
+ok 6 - defaults to a page size of 20
+  ---
+  duration_ms: 1.903125
+  type: 'test'
+  ...
+# Subtest: accepts limit values from 1 to 100
+ok 7 - accepts limit values from 1 to 100
+  ---
+  duration_ms: 1.859042
+  type: 'test'
+  ...
+# Subtest: rejects invalid limit values
+ok 8 - rejects invalid limit values
+  ---
+  duration_ms: 3.265667
+  type: 'test'
+  ...
+# Subtest: walks all pages in order exactly once when timestamps tie
+ok 9 - walks all pages in order exactly once when timestamps tie
+  ---
+  duration_ms: 2.333416
+  type: 'test'
+  ...
+# Subtest: nextCursor is null when the last page is exactly full
+ok 10 - nextCursor is null when the last page is exactly full
+  ---
+  duration_ms: 4.973791
+  type: 'test'
+  ...
+# Subtest: pagination stays stable when tasks are created between page requests
+ok 11 - pagination stays stable when tasks are created between page requests
+  ---
+  duration_ms: 3.575875
+  type: 'test'
+  ...
+# Subtest: filtered pagination stays stable when new matching tasks appear
+ok 12 - filtered pagination stays stable when new matching tasks appear
+  ---
+  duration_ms: 1.667916
+  type: 'test'
+  ...
+# Subtest: rejects malformed cursors
+ok 13 - rejects malformed cursors
+  ---
+  duration_ms: 2.600875
+  type: 'test'
+  ...
+# Subtest: a cursor from a previous page is accepted with the same filters
+ok 14 - a cursor from a previous page is accepted with the same filters
+  ---
+  duration_ms: 1.808666
+  type: 'test'
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 14
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 155.562416

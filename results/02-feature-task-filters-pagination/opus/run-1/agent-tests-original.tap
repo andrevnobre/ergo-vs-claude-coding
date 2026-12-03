@@ -1,0 +1,235 @@
+TAP version 13
+# Subtest: defaults to 20 items and returns a nextCursor
+not ok 1 - defaults to 20 items and returns a nextCursor
+  ---
+  duration_ms: 13.246584
+  type: 'test'
+  location: '/work/test/list.test.ts:44:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    25 !== 20
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 20
+  actual: 25
+  operator: 'strictEqual'
+  stack: |-
+    file:///work/test/list.test.ts:49:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/list.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/list.test.ts:47:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: nextCursor is null when the last page is exactly full
+not ok 2 - nextCursor is null when the last page is exactly full
+  ---
+  duration_ms: 4.565541
+  type: 'test'
+  location: '/work/test/list.test.ts:57:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    4 !== 2
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 2
+  actual: 4
+  operator: 'strictEqual'
+  stack: |-
+    file:///work/test/list.test.ts:64:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/list.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/list.test.ts:60:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: empty result returns empty items and null cursor
+not ok 3 - empty result returns empty items and null cursor
+  ---
+  duration_ms: 2.906875
+  type: 'test'
+  location: '/work/test/list.test.ts:70:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      {
+        items: [],
+    -   nextCursor: null
+      }
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    items:
+    nextCursor: ~
+  actual:
+    items:
+  operator: 'deepStrictEqual'
+  stack: |-
+    file:///work/test/list.test.ts:72:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/list.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/list.test.ts:71:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: orders by createdAt then id, across pages with ties
+not ok 4 - orders by createdAt then id, across pages with ties
+  ---
+  duration_ms: 135.340167
+  type: 'test'
+  location: '/work/test/list.test.ts:76:1'
+  failureType: 'testCodeFailure'
+  error: 'pagination did not terminate'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    walk (file:///work/test/list.test.ts:38:9)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async file:///work/test/list.test.ts:89:31
+    async withServer (file:///work/test/list.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/list.test.ts:87:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: filters by status (comma-separated) and assignee
+not ok 5 - filters by status (comma-separated) and assignee
+  ---
+  duration_ms: 1.642375
+  type: 'test'
+  location: '/work/test/list.test.ts:94:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        '1',
+    +   '2',
+    +   '3',
+        '4',
+    +   '5'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: '1'
+    1: '4'
+  actual:
+    0: '1'
+    1: '2'
+    2: '3'
+    3: '4'
+    4: '5'
+  operator: 'deepStrictEqual'
+  stack: |-
+    file:///work/test/list.test.ts:102:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/list.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/list.test.ts:101:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: paginates filtered results
+not ok 6 - paginates filtered results
+  ---
+  duration_ms: 1.808167
+  type: 'test'
+  location: '/work/test/list.test.ts:112:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    30 !== 10
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 10
+  actual: 30
+  operator: 'strictEqual'
+  stack: |-
+    file:///work/test/list.test.ts:117:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/list.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/list.test.ts:115:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: pagination is stable when tasks are created between pages
+not ok 7 - pagination is stable when tasks are created between pages
+  ---
+  duration_ms: 80.634583
+  type: 'test'
+  location: '/work/test/list.test.ts:122:1'
+  failureType: 'testCodeFailure'
+  error: 'pagination did not terminate'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    walk (file:///work/test/list.test.ts:38:9)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async file:///work/test/list.test.ts:129:18
+    async withServer (file:///work/test/list.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/list.test.ts:126:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: pagination via the HTTP API stays stable with POSTs in between
+not ok 8 - pagination via the HTTP API stays stable with POSTs in between
+  ---
+  duration_ms: 80.859583
+  type: 'test'
+  location: '/work/test/list.test.ts:149:1'
+  failureType: 'testCodeFailure'
+  error: 'pagination did not terminate'
+  code: 'ERR_TEST_FAILURE'
+  stack: |-
+    walk (file:///work/test/list.test.ts:38:9)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async file:///work/test/list.test.ts:156:18
+    async withServer (file:///work/test/list.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/list.test.ts:151:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: rejects invalid query parameters with 400 invalid_query
+not ok 9 - rejects invalid query parameters with 400 invalid_query
+  ---
+  duration_ms: 1.118
+  type: 'test'
+  location: '/work/test/list.test.ts:165:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    status=nope
+    
+    200 !== 400
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    file:///work/test/list.test.ts:190:14
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/list.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/list.test.ts:187:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 0
+# fail 9
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 390.342125

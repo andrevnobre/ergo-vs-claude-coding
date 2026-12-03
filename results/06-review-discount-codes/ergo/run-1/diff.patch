@@ -1,0 +1,44 @@
+diff --git a/review.json b/review.json
+new file mode 100644
+index 0000000..8c555a1
+--- /dev/null
++++ b/review.json
+@@ -0,0 +1,38 @@
++[
++  {
++    "file": "src/discounts.ts",
++    "line": 35,
++    "severity": "bug",
++    "description": "Codes are not looked up case-insensitively. add() stores the code upper-cased (line 30), but find() only trims the input, so `summer10` or `Summer10` misses the stored `SUMMER10` and checkout rejects a valid code as unknown. This directly violates the requirement that customers can type the code in any case. Normalize the lookup the same way as add(), e.g. `input.trim().toUpperCase()`."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 40,
++    "severity": "bug",
++    "description": "Expiry boundary is off by one. The spec says a code is valid *until* expiresAt and is expired from expiresAt onwards, so `now >= expiresAt` must be rejected. The current `expiresAt < now` check still accepts the code at the exact expiresAt instant (verified: a code with expiresAt equal to `now` prices successfully)."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 43,
++    "severity": "bug",
++    "description": "The redemption limit is off by one. The spec allows at most maxUses redemptions, so the code must be rejected once `uses >= maxUses`. With `uses > maxUses`, a code at uses == maxUses is still accepted, allowing maxUses + 1 successful checkouts (verified: uses=1, maxUses=1 still quotes)."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 50,
++    "severity": "bug",
++    "description": "Percentage discounts are not rounded to an integer cent. `subtotalCents * value / 100` can be fractional (e.g. 10% of 333 cents returns discountCents 33.3 and totalCents 299.7), violating 'All amounts are integer cents' and 'rounded to the nearest cent'. Round the result, e.g. Math.round(subtotalCents * value / 100)."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 68,
++    "severity": "bug",
++    "description": "The total is not clamped at zero. A fixed-amount code larger than the subtotal produces a negative total (verified: 10000-cent code on a 5000-cent cart yields totalCents -5000), violating 'A discount can never make the total negative: at most, the order becomes free'. Cap the discount at the subtotal / clamp the total to 0."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 81,
++    "severity": "bug",
++    "description": "The use is recorded before the charge succeeds. `code.uses++` runs before `await charge(...)`, so if payment rejects, the increment persists (verified: uses goes from 0 to 1 after a declined charge) and the customer can be locked out of a code that was never successfully redeemed. The spec requires counting a use only after a successful charge; move the increment after the await."
++  }
++]

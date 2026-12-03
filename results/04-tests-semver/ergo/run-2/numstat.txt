@@ -1,0 +1,3 @@
+64	0	test/compare.test.ts
+99	0	test/parse.test.ts
+179	0	test/satisfies.test.ts

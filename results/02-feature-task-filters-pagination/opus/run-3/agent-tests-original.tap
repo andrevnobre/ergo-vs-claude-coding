@@ -1,0 +1,208 @@
+TAP version 13
+# Subtest: lists tasks ordered by creation time
+ok 1 - lists tasks ordered by creation time
+  ---
+  duration_ms: 17.061917
+  type: 'test'
+  ...
+# Subtest: gets a task by id
+ok 2 - gets a task by id
+  ---
+  duration_ms: 7.400084
+  type: 'test'
+  ...
+# Subtest: creates a task
+ok 3 - creates a task
+  ---
+  duration_ms: 6.612958
+  type: 'test'
+  ...
+# Subtest: rejects invalid bodies
+ok 4 - rejects invalid bodies
+  ---
+  duration_ms: 2.133416
+  type: 'test'
+  ...
+# Subtest: defaults to a page of 20 with a nextCursor
+not ok 5 - defaults to a page of 20 with a nextCursor
+  ---
+  duration_ms: 2.839875
+  type: 'test'
+  location: '/work/test/app.test.ts:93:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    25 !== 20
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 20
+  actual: 25
+  operator: 'strictEqual'
+  stack: |-
+    file:///work/test/app.test.ts:98:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/app.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/app.test.ts:96:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: nextCursor is null when the last page is exactly full
+not ok 6 - nextCursor is null when the last page is exactly full
+  ---
+  duration_ms: 5.94475
+  type: 'test'
+  location: '/work/test/app.test.ts:106:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+    +   't0',
+    +   't1',
+        't2',
+        't3'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 't2'
+    1: 't3'
+  actual:
+    0: 't0'
+    1: 't1'
+    2: 't2'
+    3: 't3'
+  operator: 'deepStrictEqual'
+  stack: |-
+    file:///work/test/app.test.ts:113:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/app.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/app.test.ts:109:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: filters by one or more statuses
+not ok 7 - filters by one or more statuses
+  ---
+  duration_ms: 4.2345
+  type: 'test'
+  location: '/work/test/app.test.ts:123:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'a',
+    +   'b',
+    +   'c',
+        'd'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'a'
+    1: 'd'
+  actual:
+    0: 'a'
+    1: 'b'
+    2: 'c'
+    3: 'd'
+  operator: 'deepStrictEqual'
+  stack: |-
+    file:///work/test/app.test.ts:131:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/app.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/app.test.ts:129:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: filters by assignee, with 'none' meaning unassigned
+not ok 8 - filters by assignee, with 'none' meaning unassigned
+  ---
+  duration_ms: 2.261458
+  type: 'test'
+  location: '/work/test/app.test.ts:137:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'a',
+    +   'b',
+    +   'c',
+        'd'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'a'
+    1: 'd'
+  actual:
+    0: 'a'
+    1: 'b'
+    2: 'c'
+    3: 'd'
+  operator: 'deepStrictEqual'
+  stack: |-
+    file:///work/test/app.test.ts:144:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/app.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/app.test.ts:143:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: walking pages with ties on createdAt returns every task exactly once, in order
+not ok 9 - walking pages with ties on createdAt returns every task exactly once, in order
+  ---
+  duration_ms: 145.169501
+  type: 'test'
+  location: '/work/test/app.test.ts:152:1'
+  failureType: 'testCodeFailure'
+  error: 'pagination did not terminate'
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    walk (file:///work/test/app.test.ts:88:12)
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async file:///work/test/app.test.ts:164:23
+    async withServer (file:///work/test/app.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/app.test.ts:162:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# <--- Last few GCs --->
+# [12:0xffffa5c60000]  1190094 ms: Scavenge 1991.1 (2020.0) -> 1983.9 (2021.0) MB, pooled: 0.0 MB, 1.32 / 0.00 ms (average mu = 0.394, current mu = 0.402) allocation failure; 
+# [12:0xffffa5c60000]  1190369 ms: Incremental Mark-Compact (reduce) 2023.9 (2051.0) -> 1964.4 (1996.0) MB, pooled: 0.0 MB, 202.30 / 0.00 ms (+ 18.8 ms in 2244 steps since start of marking, biggest step 1.0 ms, walltime since start of marking 275 ms) (avera
+# FATAL ERROR: Ineffective mark-compacts near heap limit Allocation failed - JavaScript heap out of memory
+# ----- Native stack trace -----
+#  1: 0xaaaaddb60134  [/usr/local/bin/node]
+#  2: 0xaaaaddb603b0 node::OOMErrorHandler(char const*, v8::OOMDetails const&) [/usr/local/bin/node]
+#  3: 0xaaaaddfd0678  [/usr/local/bin/node]
+#  4: 0xaaaade2309ec  [/usr/local/bin/node]
+#  5: 0xaaaade22ec98  [/usr/local/bin/node]
+#  6: 0xaaaade2230f8  [/usr/local/bin/node]
+#  7: 0xaaaade222eac  [/usr/local/bin/node]
+#  8: 0xaaaade2227b8  [/usr/local/bin/node]
+#  9: 0xaaaade200da4  [/usr/local/bin/node]
+# 10: 0xaaaade67862c  [/usr/local/bin/node]
+# 11: 0xaaaadedc538c  [/usr/local/bin/node]
+1..9
+# tests 9
+# suites 0
+# pass 4
+# fail 5
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 1190446.49054

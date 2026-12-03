@@ -1,0 +1,111 @@
+
+> versions@1.0.0 test
+> node --test "test/**/*.test.ts"
+
+▶ parse
+  ✔ parses a plain release version (0.682916ms)
+  ✔ returns numbers, not strings, for major/minor/patch (0.056667ms)
+  ✔ accepts an optional leading v (0.094ms)
+  ✔ rejects other leading characters or repeated v (0.033583ms)
+  ✔ parses prerelease identifiers, numeric as numbers and others as strings (0.091375ms)
+  ✔ returns an empty prerelease array for releases (0.025125ms)
+  ✔ rejects malformed prerelease parts (0.033791ms)
+  ✔ requires exactly three numeric parts (0.027959ms)
+  ✔ rejects leading zeros in numeric parts (0.033958ms)
+  ✔ accepts a single zero in numeric parts (0.054958ms)
+  ✔ rejects non-numeric parts (0.042375ms)
+  ✔ does not support build metadata (0.0225ms)
+  ✔ ignores surrounding whitespace (0.028291ms)
+  ✔ does not ignore inner whitespace (0.019208ms)
+✔ parse (1.845667ms)
+▶ compare
+  ✔ returns 0 for equal versions (0.134458ms)
+  ✔ treats a leading v and surrounding whitespace as irrelevant (0.031542ms)
+  ✔ compares major first (0.021416ms)
+  ✔ compares minor when majors are equal (0.014583ms)
+  ✔ compares patch when major and minor are equal (0.013875ms)
+  ✔ compares numerically, not lexically (0.023417ms)
+  ✔ major/minor/patch take precedence over prerelease (0.02ms)
+  ✔ ranks a prerelease below the same version without prerelease (0.019833ms)
+  ✔ ranks a prerelease above the previous release (0.011208ms)
+  ✔ compares numeric prerelease identifiers numerically (0.02675ms)
+  ✔ compares alphanumeric prerelease identifiers as strings (0.03075ms)
+  ✔ sorts numeric identifiers before alphanumeric ones (0.036667ms)
+  ✔ compares identifiers left to right, stopping at the first difference (0.026ms)
+  ✔ ranks the version with fewer identifiers lower when the shared ones are equal (0.028ms)
+  ✔ follows the SemVer spec precedence example (0.110167ms)
+  ✔ can be used as a sort comparator (0.033709ms)
+  ✔ throws on an invalid first argument (0.151583ms)
+  ✔ throws on an invalid second argument (0.032667ms)
+  ✔ throws when both arguments are invalid (0.02575ms)
+  ✔ throws even when the invalid strings are identical (0.016ms)
+✔ compare (1.015542ms)
+▶ satisfies
+  ▶ exact
+    ✔ matches only the same version, with or without = (0.248083ms)
+    ✔ ignores the leading v and surrounding whitespace (0.051916ms)
+  ✔ exact (0.337833ms)
+  ▶ comparisons
+    ✔ > (0.043167ms)
+    ✔ >= (0.033125ms)
+    ✔ < (0.039334ms)
+    ✔ <= (0.024666ms)
+    ✔ release versions compare against prerelease bounds (0.024708ms)
+  ✔ comparisons (0.234375ms)
+  ▶ caret
+    ✔ ^1.2.3 means >=1.2.3 <2.0.0 (0.05575ms)
+    ✔ ^0.2.3 means >=0.2.3 <0.3.0 (0.033917ms)
+    ✔ ^0.0.3 means >=0.0.3 <0.0.4 (0.024042ms)
+    ✔ handles bases with zero minor/patch (0.04225ms)
+  ✔ caret (0.217583ms)
+  ▶ tilde
+    ✔ ~1.2.3 means >=1.2.3 <1.3.0 (0.046417ms)
+    ✔ applies the same rule for major 0 (0.02875ms)
+    ✔ handles minor rollover numerically (0.016375ms)
+  ✔ tilde (0.128875ms)
+  ▶ x-ranges
+    ✔ 1.x means >=1.0.0 <2.0.0 (0.0545ms)
+    ✔ 1.2.x means >=1.2.0 <1.3.0 (0.03575ms)
+    ✔ 0.x and 0.0.x work (0.023ms)
+    ✔ accepts X, * and the 1.x.x form as wildcards (0.032291ms)
+    ✔ * matches any release version (0.312583ms)
+    ✔ x alone matches any release version (0.035833ms)
+  ✔ x-ranges (0.578916ms)
+  ▶ AND (space separated)
+    ✔ requires all comparators to match (0.044958ms)
+    ✔ tolerates multiple spaces, tabs and surrounding whitespace (0.037084ms)
+    ✔ works with three or more comparators and mixed types (0.029ms)
+    ✔ an unsatisfiable intersection matches nothing (0.015834ms)
+  ✔ AND (space separated) (0.174041ms)
+  ▶ OR (||)
+    ✔ matches if any alternative matches (0.039917ms)
+    ✔ works without spaces and with more alternatives (0.035625ms)
+    ✔ combines with AND (0.025333ms)
+    ✔ an empty alternative matches nothing (0.015958ms)
+  ✔ OR (||) (0.159208ms)
+  ✔ an empty range matches nothing (0.017916ms)
+  ▶ prerelease versions
+    ✔ satisfy an exact comparator with the same prerelease (0.0875ms)
+    ✔ do not satisfy comparison ranges (0.085833ms)
+    ✔ do not satisfy caret or tilde ranges (0.021583ms)
+    ✔ do not satisfy x-ranges or * (0.013666ms)
+    ✔ fail an alternative if any of its comparators is not exact (0.033292ms)
+    ✔ can match through an exact alternative in an OR (0.023708ms)
+    ✔ the same release version still matches the non-exact ranges (0.014208ms)
+  ✔ prerelease versions (0.37025ms)
+  ▶ invalid input
+    ✔ returns false for an invalid version (0.04325ms)
+    ✔ throws on an invalid range (0.065792ms)
+    ✔ throws on an invalid comparator in any part of the range (0.032958ms)
+    ✔ throws on an invalid range even when the version is invalid (0.02125ms)
+    ✔ throws on an invalid range even when the version is a prerelease (0.015209ms)
+  ✔ invalid input (0.232833ms)
+✔ satisfies (2.606083ms)
+ℹ tests 75
+ℹ suites 12
+ℹ pass 75
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 57.859875

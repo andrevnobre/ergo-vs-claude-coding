@@ -1,0 +1,4 @@
+ test/compare.test.ts   |  91 +++++++++++++++++++++
+ test/parse.test.ts     | 121 +++++++++++++++++++++++++++
+ test/satisfies.test.ts | 218 +++++++++++++++++++++++++++++++++++++++++++++++++
+ 3 files changed, 430 insertions(+)

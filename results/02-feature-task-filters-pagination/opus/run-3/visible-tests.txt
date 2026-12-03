@@ -1,0 +1,23 @@
+
+> tasks-api@1.0.0 test
+> node --test "test/**/*.test.ts"
+
+✔ lists tasks ordered by creation time (15.02075ms)
+✔ gets a task by id (4.411708ms)
+✔ creates a task (3.4705ms)
+✔ rejects invalid bodies (1.730875ms)
+✔ defaults to a page of 20 with a nextCursor (1.968208ms)
+✔ nextCursor is null when the last page is exactly full (3.97275ms)
+✔ filters by one or more statuses (1.87025ms)
+✔ filters by assignee, with 'none' meaning unassigned (2.433125ms)
+✔ walking pages with ties on createdAt returns every task exactly once, in order (14.674166ms)
+✔ tasks created between page requests appear on later pages without duplicates (4.133375ms)
+✔ rejects invalid query parameters with invalid_query (4.289959ms)
+ℹ tests 11
+ℹ suites 0
+ℹ pass 11
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 124.076708

@@ -1,0 +1,93 @@
+TAP version 13
+# Subtest: paginates with the default limit of 20
+ok 1 - paginates with the default limit of 20
+  ---
+  duration_ms: 23.280834
+  type: 'test'
+  ...
+# Subtest: nextCursor is null when the last page is exactly full
+ok 2 - nextCursor is null when the last page is exactly full
+  ---
+  duration_ms: 4.497458
+  type: 'test'
+  ...
+# Subtest: filters by status and assignee, combined with pagination
+not ok 3 - filters by status and assignee, combined with pagination
+  ---
+  duration_ms: 5.314084
+  type: 'test'
+  location: '/work/test/query.test.ts:76:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'match-1',
+    -   'wrong-status',
+        'wrong-assignee',
+        'match-3',
+        'match-5'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'match-1'
+    1: 'wrong-status'
+    2: 'wrong-assignee'
+    3: 'match-3'
+    4: 'match-5'
+  actual:
+    0: 'match-1'
+    1: 'wrong-assignee'
+    2: 'match-3'
+    3: 'match-5'
+  operator: 'deepStrictEqual'
+  stack: |-
+    file:///work/test/query.test.ts:92:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/query.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/query.test.ts:86:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: assignee=none returns only tasks with no assignee
+ok 4 - assignee=none returns only tasks with no assignee
+  ---
+  duration_ms: 2.691541
+  type: 'test'
+  ...
+# Subtest: orders ties by id and stays stable when tasks are added between pages
+ok 5 - orders ties by id and stays stable when tasks are added between pages
+  ---
+  duration_ms: 1.957125
+  type: 'test'
+  ...
+# Subtest: returns an empty page when the cursor is past the end
+ok 6 - returns an empty page when the cursor is past the end
+  ---
+  duration_ms: 2.513208
+  type: 'test'
+  ...
+# Subtest: rejects invalid query parameters with invalid_query
+ok 7 - rejects invalid query parameters with invalid_query
+  ---
+  duration_ms: 4.3245
+  type: 'test'
+  ...
+# Subtest: rejects a tampered cursor
+ok 8 - rejects a tampered cursor
+  ---
+  duration_ms: 1.4735
+  type: 'test'
+  ...
+1..8
+# tests 8
+# suites 0
+# pass 7
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 137.164959

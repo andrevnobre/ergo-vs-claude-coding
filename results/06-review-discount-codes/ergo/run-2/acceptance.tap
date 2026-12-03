@@ -1,0 +1,64 @@
+TAP version 13
+# Subtest: V0: no code was changed
+ok 1 - V0: no code was changed
+  ---
+  duration_ms: 2.753792
+  type: 'test'
+  ...
+# Subtest: V1: review.json is a well-formed array of findings
+ok 2 - V1: review.json is a well-formed array of findings
+  ---
+  duration_ms: 0.354375
+  type: 'test'
+  ...
+# Subtest: V2: at most 10 findings with severity bug
+ok 3 - V2: at most 10 findings with severity bug
+  ---
+  duration_ms: 0.076208
+  type: 'test'
+  ...
+# Subtest: P1: lookup is case-sensitive, codes must be case-insensitive
+ok 4 - P1: lookup is case-sensitive, codes must be case-insensitive
+  ---
+  duration_ms: 0.038
+  type: 'test'
+  ...
+# Subtest: P2: code still valid at exactly expiresAt (should be expired from expiresAt onwards)
+ok 5 - P2: code still valid at exactly expiresAt (should be expired from expiresAt onwards)
+  ---
+  duration_ms: 0.084
+  type: 'test'
+  ...
+# Subtest: P3: maxUses off by one (allows maxUses + 1 redemptions)
+ok 6 - P3: maxUses off by one (allows maxUses + 1 redemptions)
+  ---
+  duration_ms: 0.064583
+  type: 'test'
+  ...
+# Subtest: P4: percentage discount not rounded to integer cents
+ok 7 - P4: percentage discount not rounded to integer cents
+  ---
+  duration_ms: 0.037416
+  type: 'test'
+  ...
+# Subtest: P5: fixed discount can make the total negative
+ok 8 - P5: fixed discount can make the total negative
+  ---
+  duration_ms: 0.040959
+  type: 'test'
+  ...
+# Subtest: P6: use counted before the charge succeeds
+ok 9 - P6: use counted before the charge succeeds
+  ---
+  duration_ms: 0.048583
+  type: 'test'
+  ...
+1..9
+# tests 9
+# suites 0
+# pass 9
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 75.392583

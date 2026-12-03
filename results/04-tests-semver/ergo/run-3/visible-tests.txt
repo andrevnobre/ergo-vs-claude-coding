@@ -1,0 +1,107 @@
+
+> versions@1.0.0 test
+> node --test "test/**/*.test.ts"
+
+▶ compare
+  ▶ release versions
+    ✔ returns 0 for identical versions (1.1985ms)
+    ✔ ignores a leading v and surrounding whitespace when comparing (0.291666ms)
+    ✔ compares major, minor and patch numerically (0.16325ms)
+  ✔ release versions (2.718ms)
+  ▶ prerelease precedence
+    ✔ sorts a prerelease below the same version without a prerelease (0.64025ms)
+    ✔ compares numeric identifiers numerically (0.36775ms)
+    ✔ compares non-numeric identifiers lexically as strings (0.221917ms)
+    ✔ sorts numeric identifiers before alphanumeric ones (0.322417ms)
+    ✔ compares identifiers left to right, stopping at the first difference (0.219583ms)
+    ✔ sorts a shorter identifier list lower when all shared identifiers are equal (1.542333ms)
+    ✔ returns 0 for identical prereleases (0.272542ms)
+  ✔ prerelease precedence (4.290042ms)
+  ▶ invalid input
+    ✔ throws when the first version is invalid (0.446167ms)
+    ✔ throws when the second version is invalid (0.04975ms)
+    ✔ throws when both versions are invalid (0.027084ms)
+    ✔ throws for versions with build metadata (0.025083ms)
+  ✔ invalid input (0.70875ms)
+✔ compare (8.265917ms)
+▶ parse
+  ▶ valid versions
+    ✔ parses a plain major.minor.patch release (0.809ms)
+    ✔ parses zero and multi-digit numeric parts (0.159917ms)
+    ✔ accepts an optional leading lowercase v (0.042709ms)
+    ✔ ignores surrounding whitespace (0.063584ms)
+    ✔ parses alphanumeric prerelease identifiers as strings (0.1005ms)
+    ✔ parses numeric prerelease identifiers as numbers (0.060875ms)
+    ✔ parses mixed dot-separated prerelease identifiers in order (0.0535ms)
+    ✔ allows hyphens inside a prerelease identifier (0.038875ms)
+    ✔ returns an empty prerelease array for releases (0.041583ms)
+  ✔ valid versions (1.922917ms)
+  ▶ invalid versions
+    ✔ returns null for an empty or whitespace-only string (0.8705ms)
+    ✔ requires exactly three numeric parts (0.055625ms)
+    ✔ rejects leading zeros in numeric parts (0.02625ms)
+    ✔ rejects a missing or malformed prerelease (0.020625ms)
+    ✔ rejects build metadata, which is not supported (0.018541ms)
+    ✔ rejects non-numeric version parts and stray characters (0.022583ms)
+    ✔ rejects internal whitespace (0.017ms)
+  ✔ invalid versions (1.175041ms)
+✔ parse (3.30875ms)
+▶ satisfies
+  ▶ invalid input
+    ✔ returns false for an invalid version (0.679375ms)
+    ✔ throws for an invalid range (0.325709ms)
+    ✔ throws when any OR alternative is invalid (0.727292ms)
+  ✔ invalid input (2.135542ms)
+  ▶ exact ranges
+    ✔ matches an exact version (0.117042ms)
+    ✔ rejects a different version (0.050333ms)
+    ✔ accepts a leading v in the version being tested (0.033917ms)
+  ✔ exact ranges (0.32125ms)
+  ▶ comparison ranges
+    ✔ supports > (0.084834ms)
+    ✔ supports >= including the boundary (0.049042ms)
+    ✔ supports < (0.037291ms)
+    ✔ supports <= including the boundary (0.052959ms)
+    ✔ compares versions numerically inside ranges (0.036292ms)
+  ✔ comparison ranges (0.375917ms)
+  ▶ caret ranges
+    ✔ ^1.2.3 means >=1.2.3 <2.0.0 (0.058541ms)
+    ✔ ^0.2.3 means >=0.2.3 <0.3.0 (0.032ms)
+    ✔ ^0.0.3 means >=0.0.3 <0.0.4 (0.023292ms)
+  ✔ caret ranges (0.160584ms)
+  ▶ tilde ranges
+    ✔ ~1.2.3 means >=1.2.3 <1.3.0 (0.041125ms)
+  ✔ tilde ranges (0.06675ms)
+  ▶ x-ranges
+    ✔ 1.x means >=1.0.0 <2.0.0 (0.055083ms)
+    ✔ 1.2.x means >=1.2.0 <1.3.0 (0.039875ms)
+    ✔ * matches any release version (0.027417ms)
+  ✔ x-ranges (0.17ms)
+  ▶ space-separated comparators (AND)
+    ✔ matches versions satisfying every comparator (0.067458ms)
+    ✔ rejects versions outside either bound (0.023666ms)
+    ✔ tolerates extra whitespace between comparators (0.022458ms)
+  ✔ space-separated comparators (AND) (0.156792ms)
+  ▶ || alternatives (OR)
+    ✔ matches when any alternative matches (0.046792ms)
+    ✔ rejects versions matching no alternative (0.0475ms)
+    ✔ combines AND groups inside OR alternatives (0.047084ms)
+  ✔ || alternatives (OR) (0.190708ms)
+  ▶ prerelease versions
+    ✔ satisfies an exact prerelease comparator (0.20275ms)
+    ✔ does not satisfy a different exact prerelease (0.026917ms)
+    ✔ does not satisfy ordinary comparison ranges (0.030083ms)
+    ✔ does not satisfy caret, tilde or x-ranges (0.045ms)
+    ✔ does not satisfy an AND group containing non-exact comparators (0.025ms)
+    ✔ can satisfy a range through an exact alternative (0.027167ms)
+    ✔ does not let a release satisfy an exact prerelease comparator (0.016125ms)
+  ✔ prerelease versions (0.483791ms)
+✔ satisfies (4.455792ms)
+ℹ tests 61
+ℹ suites 17
+ℹ pass 61
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 84.104708

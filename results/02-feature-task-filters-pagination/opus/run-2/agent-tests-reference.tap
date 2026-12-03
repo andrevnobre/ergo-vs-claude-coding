@@ -1,0 +1,89 @@
+TAP version 13
+# Subtest: defaults to 20 items with a nextCursor, null on the last page
+ok 1 - defaults to 20 items with a nextCursor, null on the last page
+  ---
+  duration_ms: 15.300959
+  type: 'test'
+  ...
+# Subtest: nextCursor is null when the page ends exactly at the last item
+ok 2 - nextCursor is null when the page ends exactly at the last item
+  ---
+  duration_ms: 4.298625
+  type: 'test'
+  ...
+# Subtest: empty store returns no items and null cursor
+ok 3 - empty store returns no items and null cursor
+  ---
+  duration_ms: 2.168292
+  type: 'test'
+  ...
+# Subtest: orders by createdAt then id, and pages through ties exactly once
+ok 4 - orders by createdAt then id, and pages through ties exactly once
+  ---
+  duration_ms: 13.210833
+  type: 'test'
+  ...
+# Subtest: pagination is stable when tasks are created between pages
+ok 5 - pagination is stable when tasks are created between pages
+  ---
+  duration_ms: 3.674417
+  type: 'test'
+  ...
+# Subtest: filters by a single status and by multiple statuses
+ok 6 - filters by a single status and by multiple statuses
+  ---
+  duration_ms: 2.503
+  type: 'test'
+  ...
+# Subtest: filters by assignee, with 'none' meaning unassigned
+ok 7 - filters by assignee, with 'none' meaning unassigned
+  ---
+  duration_ms: 1.781417
+  type: 'test'
+  ...
+# Subtest: combines filters with pagination
+ok 8 - combines filters with pagination
+  ---
+  duration_ms: 1.750375
+  type: 'test'
+  ...
+# Subtest: rejects invalid query parameters with 400 invalid_query
+not ok 9 - rejects invalid query parameters with 400 invalid_query
+  ---
+  duration_ms: 6.400917
+  type: 'test'
+  location: '/work/test/list.test.ts:156:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    ?cursor=WyJub3QgYSBkYXRlIiwidF8wMDAxIl0
+    
+    200 !== 400
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    file:///work/test/list.test.ts:180:14
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/list.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/list.test.ts:159:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: accepts limit boundaries 1 and 100
+ok 10 - accepts limit boundaries 1 and 100
+  ---
+  duration_ms: 2.101708
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 9
+# fail 1
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 137.193416

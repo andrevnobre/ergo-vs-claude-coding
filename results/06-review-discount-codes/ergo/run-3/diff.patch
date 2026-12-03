@@ -1,0 +1,44 @@
+diff --git a/review.json b/review.json
+new file mode 100644
+index 0000000..64ab871
+--- /dev/null
++++ b/review.json
+@@ -0,0 +1,38 @@
++[
++  {
++    "file": "src/discounts.ts",
++    "line": 35,
++    "severity": "bug",
++    "description": "`find` only trims the input but never upper-cases it, while `add` stores codes upper-cased. Lower- or mixed-case entries such as `summer10` or `Summer10` are therefore rejected as unknown, violating the requirement that codes are case-insensitive."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 40,
++    "severity": "bug",
++    "description": "The expiry check uses `expiresAt < now`, so a code is still accepted at the exact `expiresAt` instant. PR.md says a code is valid until `expiresAt` and expired from `expiresAt` onwards, so it must be rejected when `now >= expiresAt`."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 43,
++    "severity": "bug",
++    "description": "The redemption-limit check uses `uses > maxUses`, which still allows a redemption when `uses === maxUses`. A code with `maxUses: 1` can be redeemed twice; it should be rejected once `uses >= maxUses`."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 50,
++    "severity": "bug",
++    "description": "Percentage discounts are returned as a raw fraction (e.g. 10% of 4999 cents is 499.9) instead of being rounded to the nearest cent as PR.md requires. This produces fractional-cent `discountCents` and `totalCents`, and can pass a non-integer amount to `charge`."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 68,
++    "severity": "bug",
++    "description": "The total is computed as `subtotalCents - discountCents` with no lower bound, so a fixed discount larger than the subtotal (e.g. 10000 cents off a 4999-cent cart) yields a negative total. PR.md requires the discount to be capped so that at most the order becomes free."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 81,
++    "severity": "bug",
++    "description": "`uses` is incremented before `await charge(...)`. If the payment fails, the increment is never rolled back, so the failed attempt still consumes a redemption, contrary to the requirement that a use is only counted when the customer is charged successfully."
++  }
++]

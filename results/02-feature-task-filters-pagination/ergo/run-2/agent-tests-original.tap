@@ -1,0 +1,447 @@
+TAP version 13
+# Subtest: filters by a single status
+not ok 1 - filters by a single status
+  ---
+  duration_ms: 19.65425
+  type: 'test'
+  location: '/work/test/pagination.test.ts:36:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'a',
+    +   'b',
+    +   'c'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'a'
+  actual:
+    0: 'a'
+    1: 'b'
+    2: 'c'
+  operator: 'deepStrictEqual'
+  stack: |-
+    file:///work/test/pagination.test.ts:44:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/pagination.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/pagination.test.ts:41:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async startSubtestAfterBootstrap (node:internal/test_runner/harness:358:3)
+  ...
+# Subtest: filters by multiple comma-separated statuses
+not ok 2 - filters by multiple comma-separated statuses
+  ---
+  duration_ms: 4.202125
+  type: 'test'
+  location: '/work/test/pagination.test.ts:49:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'a',
+        'b',
+    +   'c'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'a'
+    1: 'b'
+  actual:
+    0: 'a'
+    1: 'b'
+    2: 'c'
+  operator: 'deepStrictEqual'
+  stack: |-
+    file:///work/test/pagination.test.ts:57:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/pagination.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/pagination.test.ts:54:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: rejects invalid status values
+not ok 3 - rejects invalid status values
+  ---
+  duration_ms: 2.704708
+  type: 'test'
+  location: '/work/test/pagination.test.ts:61:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    200 !== 400
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    assertInvalidQuery (file:///work/test/pagination.test.ts:28:10)
+    file:///work/test/pagination.test.ts:67:7
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/pagination.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/pagination.test.ts:64:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: filters by exact assignee and by none
+not ok 4 - filters by exact assignee and by none
+  ---
+  duration_ms: 3.711833
+  type: 'test'
+  location: '/work/test/pagination.test.ts:72:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'a',
+    +   'b',
+    +   'c',
+    +   'd'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'a'
+  actual:
+    0: 'a'
+    1: 'b'
+    2: 'c'
+    3: 'd'
+  operator: 'deepStrictEqual'
+  stack: |-
+    file:///work/test/pagination.test.ts:81:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/pagination.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/pagination.test.ts:78:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: combines status and assignee filters
+not ok 5 - combines status and assignee filters
+  ---
+  duration_ms: 1.96825
+  type: 'test'
+  location: '/work/test/pagination.test.ts:93:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'a',
+    +   'b',
+    +   'c'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'a'
+  actual:
+    0: 'a'
+    1: 'b'
+    2: 'c'
+  operator: 'deepStrictEqual'
+  stack: |-
+    file:///work/test/pagination.test.ts:100:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/pagination.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/pagination.test.ts:98:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: defaults to a page size of 20
+not ok 6 - defaults to a page size of 20
+  ---
+  duration_ms: 1.817958
+  type: 'test'
+  location: '/work/test/pagination.test.ts:104:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    25 !== 20
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 20
+  actual: 25
+  operator: 'strictEqual'
+  stack: |-
+    file:///work/test/pagination.test.ts:112:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/pagination.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/pagination.test.ts:109:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: accepts limit values from 1 to 100
+not ok 7 - accepts limit values from 1 to 100
+  ---
+  duration_ms: 2.143167
+  type: 'test'
+  location: '/work/test/pagination.test.ts:122:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    5 !== 1
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 1
+  actual: 5
+  operator: 'strictEqual'
+  stack: |-
+    file:///work/test/pagination.test.ts:127:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/pagination.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/pagination.test.ts:125:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: rejects invalid limit values
+not ok 8 - rejects invalid limit values
+  ---
+  duration_ms: 1.614458
+  type: 'test'
+  location: '/work/test/pagination.test.ts:134:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    200 !== 400
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    assertInvalidQuery (file:///work/test/pagination.test.ts:28:10)
+    file:///work/test/pagination.test.ts:140:7
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/pagination.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/pagination.test.ts:137:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: walks all pages in order exactly once when timestamps tie
+not ok 9 - walks all pages in order exactly once when timestamps tie
+  ---
+  duration_ms: 9.70625
+  type: 'test'
+  location: '/work/test/pagination.test.ts:145:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    The expression evaluated to a falsy value:
+    
+      assert.ok(body.items.length <= 2)
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: true
+  actual: false
+  operator: '=='
+  stack: |-
+    file:///work/test/pagination.test.ts:157:14
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/pagination.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/pagination.test.ts:149:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: nextCursor is null when the last page is exactly full
+not ok 10 - nextCursor is null when the last page is exactly full
+  ---
+  duration_ms: 2.626542
+  type: 'test'
+  location: '/work/test/pagination.test.ts:167:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    + actual - expected
+    
+    + 'undefined'
+    - 'string'
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 'string'
+  actual: 'undefined'
+  operator: 'strictEqual'
+  stack: |-
+    file:///work/test/pagination.test.ts:172:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/pagination.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/pagination.test.ts:170:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: pagination stays stable when tasks are created between page requests
+not ok 11 - pagination stays stable when tasks are created between page requests
+  ---
+  duration_ms: 1.482834
+  type: 'test'
+  location: '/work/test/pagination.test.ts:179:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'a',
+        'b',
+    +   'c'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'a'
+    1: 'b'
+  actual:
+    0: 'a'
+    1: 'b'
+    2: 'c'
+  operator: 'deepStrictEqual'
+  stack: |-
+    file:///work/test/pagination.test.ts:187:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/pagination.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/pagination.test.ts:185:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: filtered pagination stays stable when new matching tasks appear
+not ok 12 - filtered pagination stays stable when new matching tasks appear
+  ---
+  duration_ms: 1.412125
+  type: 'test'
+  location: '/work/test/pagination.test.ts:213:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        'a',
+    +   'b',
+    +   'c'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 'a'
+  actual:
+    0: 'a'
+    1: 'b'
+    2: 'c'
+  operator: 'deepStrictEqual'
+  stack: |-
+    file:///work/test/pagination.test.ts:220:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/pagination.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/pagination.test.ts:218:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: rejects malformed cursors
+not ok 13 - rejects malformed cursors
+  ---
+  duration_ms: 1.21725
+  type: 'test'
+  location: '/work/test/pagination.test.ts:241:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly equal:
+    
+    200 !== 400
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected: 400
+  actual: 200
+  operator: 'strictEqual'
+  stack: |-
+    assertInvalidQuery (file:///work/test/pagination.test.ts:28:10)
+    file:///work/test/pagination.test.ts:259:7
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/pagination.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/pagination.test.ts:256:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+# Subtest: a cursor from a previous page is accepted with the same filters
+not ok 14 - a cursor from a previous page is accepted with the same filters
+  ---
+  duration_ms: 1.883167
+  type: 'test'
+  location: '/work/test/pagination.test.ts:264:1'
+  failureType: 'testCodeFailure'
+  error: |-
+    Expected values to be strictly deep-equal:
+    + actual - expected
+    
+      [
+        't0',
+    +   't1',
+        't2',
+    +   't3',
+    +   't4',
+    +   't5',
+    +   't6',
+    +   't7',
+    +   't8',
+    +   't9'
+      ]
+    
+  code: 'ERR_ASSERTION'
+  name: 'AssertionError'
+  expected:
+    0: 't0'
+    1: 't2'
+  actual:
+    0: 't0'
+    1: 't1'
+    2: 't2'
+    3: 't3'
+    4: 't4'
+    5: 't5'
+    6: 't6'
+    7: 't7'
+    8: 't8'
+    9: 't9'
+  operator: 'deepStrictEqual'
+  stack: |-
+    file:///work/test/pagination.test.ts:275:12
+    process.processTicksAndRejections (node:internal/process/task_queues:104:5)
+    async withServer (file:///work/test/pagination.test.ts:12:5)
+    async TestContext.<anonymous> (file:///work/test/pagination.test.ts:273:3)
+    async Test.run (node:internal/test_runner/test:1454:7)
+    async Test.processPendingSubtests (node:internal/test_runner/test:1019:7)
+  ...
+1..14
+# tests 14
+# suites 0
+# pass 0
+# fail 14
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 147.84625

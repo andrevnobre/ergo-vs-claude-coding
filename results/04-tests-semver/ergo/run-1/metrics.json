@@ -1,0 +1,174 @@
+{
+  "scenario": "04-tests-semver",
+  "model": "ergo",
+  "modelId": "global.amazon.ergo-1.0",
+  "run": 1,
+  "timestamp": "2026-12-03T14:26:13.328Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 12,
+    "assistantMessages": 26,
+    "toolCalls": {
+      "Bash": 6,
+      "Read": 3,
+      "Edit": 2
+    },
+    "durationMs": 105897,
+    "wallClockMs": 106799,
+    "finalMessage": "Added three test files, leaving `src/semver.ts` and `package.json` untouched:\n\n- `test/parse.test.ts` — valid `major.minor.patch` parsing, optional `v`, whitespace trimming, numeric/string prerelease identifiers, required three parts, leading-zero rejection, unsupported build metadata, and malformed input.\n- `test/compare.test.ts` — exact `-1 | 0 | 1` results, numeric major/minor/patch ordering, release-vs-prerelease precedence, numeric/string/mixed identifier rules, shorter-prerelease ordering, the standard SemVer precedence chain, and invalid-input throws.\n- `test/satisfies.test.ts` — exact/comparison/`^`/`~`/x-range forms and boundaries, AND/OR semantics, invalid versions returning `false`, invalid ranges throwing, and the prerelease exact-comparator-only rule.\n\n`npm test` runs all 31 tests successfully (31 pass, 0 fail)."
+  },
+  "tokens": {
+    "input": 48,
+    "output": 32388,
+    "cacheRead": 261999,
+    "cacheWrite": 38418
+  },
+  "costUsd": 0.1531,
+  "cost": {
+    "in": 0.0559,
+    "out": 0.0972,
+    "total": 0.1531,
+    "breakdown": {
+      "input": 0,
+      "cacheWrite": 0.048,
+      "cacheRead": 0.0079,
+      "output": 0.0972
+    },
+    "pricesPerMTok": {
+      "input": 1,
+      "output": 3,
+      "cacheWrite": 1.25,
+      "cacheWrite1h": 1.25,
+      "cacheRead": 0.03
+    }
+  },
+  "claudeCodeReportedCostUsd": 1.181052,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 31,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 22,
+    "total": 22,
+    "tests": [
+      {
+        "name": "T0: src/semver.ts is unchanged",
+        "passed": true
+      },
+      {
+        "name": "T1: the agent's suite passes on the original code",
+        "passed": true
+      },
+      {
+        "name": "M01 leading zeros accepted is detected",
+        "passed": true
+      },
+      {
+        "name": "M02 'v' prefix rejected is detected",
+        "passed": true
+      },
+      {
+        "name": "M03 surrounding whitespace not ignored is detected",
+        "passed": true
+      },
+      {
+        "name": "M04 major/minor/patch compared as strings is detected",
+        "passed": true
+      },
+      {
+        "name": "M05 prerelease sorts above release is detected",
+        "passed": true
+      },
+      {
+        "name": "M06 numeric prerelease ids compared as strings is detected",
+        "passed": true
+      },
+      {
+        "name": "M07 numeric ids sort after alphanumeric is detected",
+        "passed": true
+      },
+      {
+        "name": "M08 fewer prerelease ids sorts higher is detected",
+        "passed": true
+      },
+      {
+        "name": "M09 caret on 0.x behaves like 1.x is detected",
+        "passed": true
+      },
+      {
+        "name": "M10 caret on 0.0.x too wide is detected",
+        "passed": true
+      },
+      {
+        "name": "M11 tilde upper bound is next major is detected",
+        "passed": true
+      },
+      {
+        "name": "M12 '||' alternatives ignored is detected",
+        "passed": true
+      },
+      {
+        "name": "M13 space-separated comparators OR'ed is detected",
+        "passed": true
+      },
+      {
+        "name": "M14 prereleases match any range is detected",
+        "passed": true
+      },
+      {
+        "name": "M15 x-range upper bound inclusive is detected",
+        "passed": true
+      },
+      {
+        "name": "M16 '>' behaves like '>=' is detected",
+        "passed": true
+      },
+      {
+        "name": "M17 '<=' behaves like '<' is detected",
+        "passed": true
+      },
+      {
+        "name": "M18 invalid version in satisfies throws is detected",
+        "passed": true
+      },
+      {
+        "name": "M19 invalid range silently matches nothing is detected",
+        "passed": true
+      },
+      {
+        "name": "M20 compare returns 0 on invalid input is detected",
+        "passed": true
+      }
+    ],
+    "exitCode": 0
+  },
+  "agentTests": {
+    "applicable": false
+  },
+  "success": true,
+  "diff": {
+    "files": [
+      {
+        "path": "test/compare.test.ts",
+        "added": 87,
+        "removed": 0
+      },
+      {
+        "path": "test/parse.test.ts",
+        "added": 133,
+        "removed": 0
+      },
+      {
+        "path": "test/satisfies.test.ts",
+        "added": 184,
+        "removed": 0
+      }
+    ],
+    "filesChanged": 3,
+    "linesAdded": 404,
+    "linesRemoved": 0
+  }
+}

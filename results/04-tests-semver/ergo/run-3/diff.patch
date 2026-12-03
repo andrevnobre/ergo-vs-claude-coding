@@ -1,0 +1,448 @@
+diff --git a/test/compare.test.ts b/test/compare.test.ts
+new file mode 100644
+index 0000000..e822417
+--- /dev/null
++++ b/test/compare.test.ts
+@@ -0,0 +1,91 @@
++import { describe, it } from "node:test";
++import assert from "node:assert/strict";
++import { compare } from "../src/semver.ts";
++
++describe("compare", () => {
++  describe("release versions", () => {
++    it("returns 0 for identical versions", () => {
++      assert.equal(compare("1.2.3", "1.2.3"), 0);
++      assert.equal(compare("0.0.0", "0.0.0"), 0);
++    });
++
++    it("ignores a leading v and surrounding whitespace when comparing", () => {
++      assert.equal(compare("v1.2.3", "1.2.3"), 0);
++      assert.equal(compare("  1.2.3  ", "v1.2.3"), 0);
++    });
++
++    it("compares major, minor and patch numerically", () => {
++      assert.equal(compare("2.0.0", "1.9.9"), 1);
++      assert.equal(compare("1.9.9", "2.0.0"), -1);
++
++      // Numeric, not lexicographic: 10 > 9.
++      assert.equal(compare("1.10.0", "1.9.0"), 1);
++      assert.equal(compare("1.9.0", "1.10.0"), -1);
++
++      assert.equal(compare("1.0.10", "1.0.9"), 1);
++      assert.equal(compare("1.0.9", "1.0.10"), -1);
++    });
++  });
++
++  describe("prerelease precedence", () => {
++    it("sorts a prerelease below the same version without a prerelease", () => {
++      assert.equal(compare("1.0.0-rc.1", "1.0.0"), -1);
++      assert.equal(compare("1.0.0", "1.0.0-rc.1"), 1);
++    });
++
++    it("compares numeric identifiers numerically", () => {
++      assert.equal(compare("1.0.0-beta.10", "1.0.0-beta.2"), 1);
++      assert.equal(compare("1.0.0-beta.2", "1.0.0-beta.10"), -1);
++      assert.equal(compare("1.0.0-2", "1.0.0-10"), -1);
++      assert.equal(compare("1.0.0-10", "1.0.0-2"), 1);
++    });
++
++    it("compares non-numeric identifiers lexically as strings", () => {
++      assert.equal(compare("1.0.0-alpha", "1.0.0-beta"), -1);
++      assert.equal(compare("1.0.0-beta", "1.0.0-alpha"), 1);
++      assert.equal(compare("1.0.0-alpha", "1.0.0-alpha"), 0);
++    });
++
++    it("sorts numeric identifiers before alphanumeric ones", () => {
++      assert.equal(compare("1.0.0-1", "1.0.0-alpha"), -1);
++      assert.equal(compare("1.0.0-alpha", "1.0.0-1"), 1);
++      assert.equal(compare("1.0.0-alpha.1", "1.0.0-alpha.beta"), -1);
++    });
++
++    it("compares identifiers left to right, stopping at the first difference", () => {
++      assert.equal(compare("1.0.0-1.99", "1.0.0-2.0"), -1);
++      assert.equal(compare("1.0.0-alpha.1", "1.0.0-alpha.2"), -1);
++      assert.equal(compare("1.0.0-alpha.2", "1.0.0-alpha.1"), 1);
++    });
++
++    it("sorts a shorter identifier list lower when all shared identifiers are equal", () => {
++      assert.equal(compare("1.0.0-alpha", "1.0.0-alpha.1"), -1);
++      assert.equal(compare("1.0.0-alpha.1", "1.0.0-alpha"), 1);
++      assert.equal(compare("1.0.0-alpha.1", "1.0.0-alpha.1"), 0);
++    });
++
++    it("returns 0 for identical prereleases", () => {
++      assert.equal(compare("1.0.0-rc.1", "1.0.0-rc.1"), 0);
++    });
++  });
++
++  describe("invalid input", () => {
++    it("throws when the first version is invalid", () => {
++      assert.throws(() => compare("1.2", "1.2.3"), { message: "invalid version: 1.2" });
++    });
++
++    it("throws when the second version is invalid", () => {
++      assert.throws(() => compare("1.2.3", "nope"), { message: "invalid version: nope" });
++    });
++
++    it("throws when both versions are invalid", () => {
++      assert.throws(() => compare("bad", "worse"), { message: "invalid version: bad" });
++    });
++
++    it("throws for versions with build metadata", () => {
++      assert.throws(() => compare("1.2.3+build", "1.2.3"), {
++        message: "invalid version: 1.2.3+build",
++      });
++    });
++  });
++});
+diff --git a/test/parse.test.ts b/test/parse.test.ts
+new file mode 100644
+index 0000000..658c27b
+--- /dev/null
++++ b/test/parse.test.ts
+@@ -0,0 +1,121 @@
++import { describe, it } from "node:test";
++import assert from "node:assert/strict";
++import { parse } from "../src/semver.ts";
++
++describe("parse", () => {
++  describe("valid versions", () => {
++    it("parses a plain major.minor.patch release", () => {
++      assert.deepEqual(parse("1.2.3"), { major: 1, minor: 2, patch: 3, prerelease: [] });
++    });
++
++    it("parses zero and multi-digit numeric parts", () => {
++      assert.deepEqual(parse("0.0.0"), { major: 0, minor: 0, patch: 0, prerelease: [] });
++      assert.deepEqual(parse("10.20.30"), { major: 10, minor: 20, patch: 30, prerelease: [] });
++    });
++
++    it("accepts an optional leading lowercase v", () => {
++      assert.deepEqual(parse("v1.2.3"), { major: 1, minor: 2, patch: 3, prerelease: [] });
++    });
++
++    it("ignores surrounding whitespace", () => {
++      assert.deepEqual(parse("  1.2.3  "), { major: 1, minor: 2, patch: 3, prerelease: [] });
++      assert.deepEqual(parse("\t\nv1.2.3\r\n"), { major: 1, minor: 2, patch: 3, prerelease: [] });
++    });
++
++    it("parses alphanumeric prerelease identifiers as strings", () => {
++      assert.deepEqual(parse("1.2.3-beta"), {
++        major: 1,
++        minor: 2,
++        patch: 3,
++        prerelease: ["beta"],
++      });
++      assert.deepEqual(parse("1.2.3-alpha1"), {
++        major: 1,
++        minor: 2,
++        patch: 3,
++        prerelease: ["alpha1"],
++      });
++    });
++
++    it("parses numeric prerelease identifiers as numbers", () => {
++      assert.deepEqual(parse("1.2.3-0"), { major: 1, minor: 2, patch: 3, prerelease: [0] });
++      assert.deepEqual(parse("1.2.3-123"), { major: 1, minor: 2, patch: 3, prerelease: [123] });
++    });
++
++    it("parses mixed dot-separated prerelease identifiers in order", () => {
++      assert.deepEqual(parse("1.2.3-beta.2"), {
++        major: 1,
++        minor: 2,
++        patch: 3,
++        prerelease: ["beta", 2],
++      });
++      assert.deepEqual(parse("1.2.3-0.3.7"), {
++        major: 1,
++        minor: 2,
++        patch: 3,
++        prerelease: [0, 3, 7],
++      });
++    });
++
++    it("allows hyphens inside a prerelease identifier", () => {
++      assert.deepEqual(parse("1.2.3-x-y-z"), {
++        major: 1,
++        minor: 2,
++        patch: 3,
++        prerelease: ["x-y-z"],
++      });
++    });
++
++    it("returns an empty prerelease array for releases", () => {
++      assert.deepEqual(parse("1.2.3"), { major: 1, minor: 2, patch: 3, prerelease: [] });
++    });
++  });
++
++  describe("invalid versions", () => {
++    it("returns null for an empty or whitespace-only string", () => {
++      assert.equal(parse(""), null);
++      assert.equal(parse("   "), null);
++    });
++
++    it("requires exactly three numeric parts", () => {
++      assert.equal(parse("1"), null);
++      assert.equal(parse("1.2"), null);
++      assert.equal(parse("1.2.3.4"), null);
++      assert.equal(parse("v1.2"), null);
++    });
++
++    it("rejects leading zeros in numeric parts", () => {
++      assert.equal(parse("01.2.3"), null);
++      assert.equal(parse("1.02.3"), null);
++      assert.equal(parse("1.2.03"), null);
++    });
++
++    it("rejects a missing or malformed prerelease", () => {
++      assert.equal(parse("1.2.3-"), null);
++      assert.equal(parse("1.2.3-beta..1"), null);
++      assert.equal(parse("1.2.3-.beta"), null);
++      assert.equal(parse("1.2.3-beta."), null);
++    });
++
++    it("rejects build metadata, which is not supported", () => {
++      assert.equal(parse("1.2.3+build"), null);
++      assert.equal(parse("1.2.3-beta.1+build.5"), null);
++    });
++
++    it("rejects non-numeric version parts and stray characters", () => {
++      assert.equal(parse("a.b.c"), null);
++      assert.equal(parse("version 1.2.3"), null);
++      assert.equal(parse("V1.2.3"), null);
++      assert.equal(parse("vv1.2.3"), null);
++      assert.equal(parse("-1.2.3"), null);
++      assert.equal(parse("+1.2.3"), null);
++      assert.equal(parse("1.2.3-ä"), null);
++      assert.equal(parse("1.2.3-beta_1"), null);
++    });
++
++    it("rejects internal whitespace", () => {
++      assert.equal(parse("1. 2.3"), null);
++      assert.equal(parse("1.2.3\n4"), null);
++    });
++  });
++});
+diff --git a/test/satisfies.test.ts b/test/satisfies.test.ts
+new file mode 100644
+index 0000000..894be56
+--- /dev/null
++++ b/test/satisfies.test.ts
+@@ -0,0 +1,218 @@
++import { describe, it } from "node:test";
++import assert from "node:assert/strict";
++import { satisfies } from "../src/semver.ts";
++
++describe("satisfies", () => {
++  describe("invalid input", () => {
++    it("returns false for an invalid version", () => {
++      assert.equal(satisfies("1.2", "*"), false);
++      assert.equal(satisfies("not-a-version", ">=1.0.0"), false);
++      assert.equal(satisfies("1.0.0+build", "*"), false);
++    });
++
++    it("throws for an invalid range", () => {
++      assert.throws(() => satisfies("1.0.0", "not-a-range"), {
++        message: "invalid range: not-a-range",
++      });
++      assert.throws(() => satisfies("1.0.0", "1.2"), { message: "invalid range: 1.2" });
++      assert.throws(() => satisfies("1.0.0", "1.2.3+build"), {
++        message: "invalid range: 1.2.3+build",
++      });
++    });
++
++    it("throws when any OR alternative is invalid", () => {
++      assert.throws(() => satisfies("1.0.0", "^1.0.0 || nope"), {
++        message: "invalid range: nope",
++      });
++    });
++  });
++
++  describe("exact ranges", () => {
++    it("matches an exact version", () => {
++      assert.equal(satisfies("1.2.3", "1.2.3"), true);
++      assert.equal(satisfies("1.2.3", "=1.2.3"), true);
++    });
++
++    it("rejects a different version", () => {
++      assert.equal(satisfies("1.2.3", "1.2.4"), false);
++      assert.equal(satisfies("1.2.3", "=1.2.4"), false);
++      assert.equal(satisfies("1.2.3", "2.0.0"), false);
++    });
++
++    it("accepts a leading v in the version being tested", () => {
++      assert.equal(satisfies("v1.2.3", "1.2.3"), true);
++    });
++  });
++
++  describe("comparison ranges", () => {
++    it("supports >", () => {
++      assert.equal(satisfies("1.2.4", ">1.2.3"), true);
++      assert.equal(satisfies("1.2.3", ">1.2.3"), false);
++      assert.equal(satisfies("1.2.2", ">1.2.3"), false);
++    });
++
++    it("supports >= including the boundary", () => {
++      assert.equal(satisfies("1.2.4", ">=1.2.3"), true);
++      assert.equal(satisfies("1.2.3", ">=1.2.3"), true);
++      assert.equal(satisfies("1.2.2", ">=1.2.3"), false);
++    });
++
++    it("supports <", () => {
++      assert.equal(satisfies("1.2.2", "<1.2.3"), true);
++      assert.equal(satisfies("1.2.3", "<1.2.3"), false);
++      assert.equal(satisfies("1.2.4", "<1.2.3"), false);
++    });
++
++    it("supports <= including the boundary", () => {
++      assert.equal(satisfies("1.2.2", "<=1.2.3"), true);
++      assert.equal(satisfies("1.2.3", "<=1.2.3"), true);
++      assert.equal(satisfies("1.2.4", "<=1.2.3"), false);
++    });
++
++    it("compares versions numerically inside ranges", () => {
++      assert.equal(satisfies("1.10.0", ">=1.9.0"), true);
++      assert.equal(satisfies("1.9.0", ">=1.10.0"), false);
++    });
++  });
++
++  describe("caret ranges", () => {
++    it("^1.2.3 means >=1.2.3 <2.0.0", () => {
++      assert.equal(satisfies("1.2.3", "^1.2.3"), true);
++      assert.equal(satisfies("1.2.4", "^1.2.3"), true);
++      assert.equal(satisfies("1.99.99", "^1.2.3"), true);
++      assert.equal(satisfies("1.2.2", "^1.2.3"), false);
++      assert.equal(satisfies("2.0.0", "^1.2.3"), false);
++    });
++
++    it("^0.2.3 means >=0.2.3 <0.3.0", () => {
++      assert.equal(satisfies("0.2.3", "^0.2.3"), true);
++      assert.equal(satisfies("0.2.99", "^0.2.3"), true);
++      assert.equal(satisfies("0.2.2", "^0.2.3"), false);
++      assert.equal(satisfies("0.3.0", "^0.2.3"), false);
++    });
++
++    it("^0.0.3 means >=0.0.3 <0.0.4", () => {
++      assert.equal(satisfies("0.0.3", "^0.0.3"), true);
++      assert.equal(satisfies("0.0.2", "^0.0.3"), false);
++      assert.equal(satisfies("0.0.4", "^0.0.3"), false);
++    });
++  });
++
++  describe("tilde ranges", () => {
++    it("~1.2.3 means >=1.2.3 <1.3.0", () => {
++      assert.equal(satisfies("1.2.3", "~1.2.3"), true);
++      assert.equal(satisfies("1.2.99", "~1.2.3"), true);
++      assert.equal(satisfies("1.2.2", "~1.2.3"), false);
++      assert.equal(satisfies("1.3.0", "~1.2.3"), false);
++      assert.equal(satisfies("2.0.0", "~1.2.3"), false);
++    });
++  });
++
++  describe("x-ranges", () => {
++    it("1.x means >=1.0.0 <2.0.0", () => {
++      assert.equal(satisfies("1.0.0", "1.x"), true);
++      assert.equal(satisfies("1.9.9", "1.x"), true);
++      assert.equal(satisfies("0.9.9", "1.x"), false);
++      assert.equal(satisfies("2.0.0", "1.x"), false);
++    });
++
++    it("1.2.x means >=1.2.0 <1.3.0", () => {
++      assert.equal(satisfies("1.2.0", "1.2.x"), true);
++      assert.equal(satisfies("1.2.99", "1.2.x"), true);
++      assert.equal(satisfies("1.1.9", "1.2.x"), false);
++      assert.equal(satisfies("1.3.0", "1.2.x"), false);
++    });
++
++    it("* matches any release version", () => {
++      assert.equal(satisfies("0.0.0", "*"), true);
++      assert.equal(satisfies("1.2.3", "*"), true);
++      assert.equal(satisfies("999.999.999", "*"), true);
++    });
++  });
++
++  describe("space-separated comparators (AND)", () => {
++    const range = ">=1.2.0 <1.5.0";
++
++    it("matches versions satisfying every comparator", () => {
++      assert.equal(satisfies("1.2.0", range), true);
++      assert.equal(satisfies("1.3.7", range), true);
++      assert.equal(satisfies("1.4.99", range), true);
++    });
++
++    it("rejects versions outside either bound", () => {
++      assert.equal(satisfies("1.1.9", range), false);
++      assert.equal(satisfies("1.5.0", range), false);
++      assert.equal(satisfies("2.0.0", range), false);
++    });
++
++    it("tolerates extra whitespace between comparators", () => {
++      assert.equal(satisfies("1.3.0", "  >=1.2.0   <1.5.0  "), true);
++      assert.equal(satisfies("1.3.0", ">=1.2.0\t<1.5.0"), true);
++    });
++  });
++
++  describe("|| alternatives (OR)", () => {
++    it("matches when any alternative matches", () => {
++      const range = "^1.0.0 || ^2.0.0";
++      assert.equal(satisfies("1.0.0", range), true);
++      assert.equal(satisfies("1.9.0", range), true);
++      assert.equal(satisfies("2.0.0", range), true);
++      assert.equal(satisfies("2.9.0", range), true);
++    });
++
++    it("rejects versions matching no alternative", () => {
++      const range = "^1.0.0 || ^2.0.0";
++      assert.equal(satisfies("0.9.0", range), false);
++      assert.equal(satisfies("3.0.0", range), false);
++    });
++
++    it("combines AND groups inside OR alternatives", () => {
++      const range = ">=1.2.0 <1.5.0 || >=2.0.0 <3.0.0";
++      assert.equal(satisfies("1.3.0", range), true);
++      assert.equal(satisfies("2.5.0", range), true);
++      assert.equal(satisfies("1.6.0", range), false);
++      assert.equal(satisfies("3.0.0", range), false);
++    });
++  });
++
++  describe("prerelease versions", () => {
++    it("satisfies an exact prerelease comparator", () => {
++      assert.equal(satisfies("1.0.0-rc.1", "1.0.0-rc.1"), true);
++      assert.equal(satisfies("1.0.0-rc.1", "=1.0.0-rc.1"), true);
++      assert.equal(satisfies("1.0.0-rc.1", "v1.0.0-rc.1"), true);
++    });
++
++    it("does not satisfy a different exact prerelease", () => {
++      assert.equal(satisfies("1.0.0-rc.1", "1.0.0-rc.2"), false);
++      assert.equal(satisfies("1.0.0-rc.1", "1.0.0"), false);
++    });
++
++    it("does not satisfy ordinary comparison ranges", () => {
++      assert.equal(satisfies("1.0.0-rc.1", ">=0.9.0"), false);
++      assert.equal(satisfies("1.0.0-rc.1", ">=1.0.0-rc.0"), false);
++      assert.equal(satisfies("1.0.0-rc.1", "<1.0.0"), false);
++    });
++
++    it("does not satisfy caret, tilde or x-ranges", () => {
++      assert.equal(satisfies("1.0.0-rc.1", "^1.0.0-rc.0"), false);
++      assert.equal(satisfies("1.0.0-rc.1", "^1.0.0"), false);
++      assert.equal(satisfies("1.0.0-rc.1", "~1.0.0-rc.0"), false);
++      assert.equal(satisfies("1.0.0-rc.1", "1.x"), false);
++      assert.equal(satisfies("1.0.0-rc.1", "*"), false);
++    });
++
++    it("does not satisfy an AND group containing non-exact comparators", () => {
++      assert.equal(satisfies("1.0.0-rc.1", ">=1.0.0-rc.0 <1.0.0"), false);
++      assert.equal(satisfies("1.0.0-rc.1", "1.0.0-rc.1 <2.0.0"), false);
++    });
++
++    it("can satisfy a range through an exact alternative", () => {
++      assert.equal(satisfies("1.0.0-rc.1", "1.0.0-rc.1 || ^2.0.0"), true);
++      assert.equal(satisfies("1.0.0-rc.1", "^2.0.0 || =1.0.0-rc.1"), true);
++    });
++
++    it("does not let a release satisfy an exact prerelease comparator", () => {
++      assert.equal(satisfies("1.0.0", "1.0.0-rc.1"), false);
++    });
++  });
++});

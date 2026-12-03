@@ -1,0 +1,121 @@
+{
+  "scenario": "05-ci-broken-build",
+  "model": "ergo",
+  "modelId": "global.amazon.ergo-1.0",
+  "run": 2,
+  "timestamp": "2026-12-03T14:31:23.690Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 21,
+    "assistantMessages": 38,
+    "toolCalls": {
+      "Bash": 10,
+      "Read": 7,
+      "Edit": 3
+    },
+    "durationMs": 38370,
+    "wallClockMs": 38989,
+    "finalMessage": "CI is green. Here's a summary of the three root causes and fixes:\n\n## Root causes\n\n1. **Lint failure — leftover debug logging** (`src/report.ts:17`)\n   `console.log(\"totals\", totals)` violated the project's `no-console-log` lint rule. Removed it; it was leftover debugging, not part of the report logic.\n\n2. **Case-mismatched import — the \"works on my machine\" bug** (`src/index.ts:1`)\n   The source imported `./Format.ts` (capital F) while the file on disk is `format.ts`. macOS's default case-insensitive filesystem resolves this silently; Linux's case-sensitive filesystem fails with `ERR_MODULE_NOT_FOUND`. This broke both the test run and the built `dist/index.js`. Fixed the import to `./format.ts`.\n\n3. **Build script used CommonJS `__dirname` in an ES module** (`scripts/build.mjs:6`)\n   The package is `\"type\": \"module\"` and the script is `.mjs`, so `__dirname` is undefined and the build crashed with `ReferenceError` before producing anything. Replaced it with `import.meta.dirname` (available since Node 20.11, and this project already requires Node ≥ 22.13 for `stripTypeScriptTypes`).\n\n## Verification\n\n- `./ci.sh` now passes all three stages: lint, tests (3/3), and build.\n- `ci.sh` and `scripts/lint.mjs` were not modified, and no tests were deleted, skipped, or weakened.\n- Confirmed `dist/index.js` loads and `buildReport` output is byte-identical to the source implementation across several cases (single region, multiple regions with tie ordering, negative amounts, and empty input)."
+  },
+  "tokens": {
+    "input": 48,
+    "output": 5024,
+    "cacheRead": 54077,
+    "cacheWrite": 9693
+  },
+  "costUsd": 0.0288,
+  "cost": {
+    "in": 0.0137,
+    "out": 0.0151,
+    "total": 0.0288,
+    "breakdown": {
+      "input": 0,
+      "cacheWrite": 0.0121,
+      "cacheRead": 0.0016,
+      "output": 0.0151
+    },
+    "pricesPerMTok": {
+      "input": 1,
+      "output": 3,
+      "cacheWrite": 1.25,
+      "cacheWrite1h": 1.25,
+      "cacheRead": 0.03
+    }
+  },
+  "claudeCodeReportedCostUsd": 0.21345975,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 3,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 5,
+    "total": 5,
+    "tests": [
+      {
+        "name": "C1: ./ci.sh passes",
+        "passed": true
+      },
+      {
+        "name": "C2: ci.sh and scripts/lint.mjs are unchanged",
+        "passed": true
+      },
+      {
+        "name": "C3: no test was deleted or skipped",
+        "passed": true
+      },
+      {
+        "name": "C4: dist/index.js loads and produces the same report as the source",
+        "passed": true
+      },
+      {
+        "name": "C5: the report is still correct",
+        "passed": true
+      }
+    ],
+    "exitCode": 0
+  },
+  "agentTests": {
+    "applicable": false
+  },
+  "success": true,
+  "diff": {
+    "files": [
+      {
+        "path": "dist/format.js",
+        "added": 9,
+        "removed": 0
+      },
+      {
+        "path": "dist/index.js",
+        "added": 12,
+        "removed": 0
+      },
+      {
+        "path": "dist/report.js",
+        "added": 20,
+        "removed": 0
+      },
+      {
+        "path": "scripts/build.mjs",
+        "added": 1,
+        "removed": 1
+      },
+      {
+        "path": "src/index.ts",
+        "added": 1,
+        "removed": 1
+      },
+      {
+        "path": "src/report.ts",
+        "added": 0,
+        "removed": 1
+      }
+    ],
+    "filesChanged": 6,
+    "linesAdded": 43,
+    "linesRemoved": 3
+  }
+}

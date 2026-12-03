@@ -1,0 +1,49 @@
+
+> versions@1.0.0 test
+> node --test "test/**/*.test.ts"
+
+▶ compare
+  ✔ returns 0 for versions with the same precedence (4.1605ms)
+  ✔ compares major, minor and patch numerically (0.251125ms)
+  ✔ sorts a prerelease below the same version without a prerelease (0.183833ms)
+  ✔ compares numeric prerelease identifiers numerically (0.148209ms)
+  ✔ compares non-numeric prerelease identifiers as strings (0.09925ms)
+  ✔ sorts numeric prerelease identifiers before alphanumeric ones (0.142334ms)
+  ✔ sorts a shorter prerelease first when all compared identifiers are equal (0.114625ms)
+  ✔ follows the semver precedence ordering (0.171584ms)
+  ✔ throws on invalid input (2.963ms)
+✔ compare (9.8295ms)
+▶ parse
+  ✔ parses exactly three numeric parts (2.512834ms)
+  ✔ accepts an optional leading v (0.360333ms)
+  ✔ ignores surrounding whitespace (0.988833ms)
+  ✔ parses prerelease identifiers as numbers when numeric and strings otherwise (0.966042ms)
+  ✔ returns null when there are not exactly three numeric parts (0.318959ms)
+  ✔ rejects leading zeros in the numeric parts (0.490208ms)
+  ✔ does not support build metadata (0.149083ms)
+  ✔ rejects malformed prerelease sections (0.573708ms)
+  ✔ rejects malformed or misplaced v prefixes (0.225083ms)
+  ✔ returns null for empty, whitespace-only, or non-version input (0.197084ms)
+✔ parse (9.252625ms)
+▶ satisfies
+  ✔ returns false for an invalid version (2.224084ms)
+  ✔ throws on an invalid range (0.897167ms)
+  ✔ supports exact versions and the = operator (0.452667ms)
+  ✔ supports >, >=, < and <= comparisons (0.379625ms)
+  ✔ supports caret ranges for major, minor and patch versions (0.45075ms)
+  ✔ supports tilde ranges (0.292167ms)
+  ✔ supports x-ranges (2.06375ms)
+  ✔ requires all space-separated comparators to match (0.231834ms)
+  ✔ accepts any alternative separated by || (0.179167ms)
+  ✔ only lets a prerelease satisfy a range through an exact comparator (0.43375ms)
+  ✔ can satisfy an exact prerelease comparator in an OR alternative (0.101417ms)
+  ✔ does not apply the prerelease restriction to release versions (0.06575ms)
+✔ satisfies (12.425958ms)
+ℹ tests 31
+ℹ suites 3
+ℹ pass 31
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 129.650625

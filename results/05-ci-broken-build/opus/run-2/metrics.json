@@ -1,0 +1,119 @@
+{
+  "scenario": "05-ci-broken-build",
+  "model": "opus",
+  "modelId": "global.anthropic.claude-opus-5-5",
+  "run": 2,
+  "timestamp": "2026-12-03T14:48:16.108Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 5,
+    "assistantMessages": 9,
+    "toolCalls": {
+      "Bash": 4
+    },
+    "durationMs": 19014,
+    "wallClockMs": 20677,
+    "finalMessage": "`./ci.sh` now passes. I didn't change `ci.sh`, `scripts/lint.mjs` or any tests. Three separate problems were breaking it:\n\n1. **Lint failed: a debugging line was left in the code.** `src/report.ts` had `console.log(\"totals\", totals);`, which the lint rules forbid. I removed it.\n\n2. **An import used the wrong capitalisation.** This is why it worked on Macs but not on CI. `src/index.ts` imported `\"./Format.ts\"`, but the file is `format.ts`. macOS doesn't care about upper vs lower case in file names, but Linux does, so on the CI runners the file couldn't be found. I changed the import to `\"./format.ts\"`.\n\n3. **The build script crashed on load.** `scripts/build.mjs` used `__dirname`, which doesn't exist in this kind of module (ES modules). I replaced it with the standard equivalent, `dirname(fileURLToPath(import.meta.url))`. This one failed on every machine, so the build step probably hadn't been run locally since the merges.\n\nThe built `dist/index.js` loads, and I checked that it gives exactly the same `buildReport` output as the source. I used a wider input than the build's own check: duplicate regions, a tie, a negative amount and a non-ASCII region name.\n\nTwo things you might want to act on:\n- The build's own check only tests that \"North\" appears in the output, so a broken report could still pass it. A stricter comparison would be worth adding.\n- `dist/` isn't in a `.gitignore`, so it now shows up as untracked files. You may want to add it."
+  },
+  "tokens": {
+    "input": 12,
+    "output": 1441,
+    "cacheRead": 16548,
+    "cacheWrite": 4534
+  },
+  "costUsd": 0.0548,
+  "cost": {
+    "in": 0.026,
+    "out": 0.0288,
+    "total": 0.0548,
+    "breakdown": {
+      "input": 0,
+      "cacheWrite": 0.0227,
+      "cacheRead": 0.0033,
+      "output": 0.0288
+    },
+    "pricesPerMTok": {
+      "input": 4,
+      "output": 20,
+      "cacheWrite": 5,
+      "cacheWrite1h": 8,
+      "cacheRead": 0.2
+    }
+  },
+  "claudeCodeReportedCostUsd": 0.054847599999999996,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 3,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 5,
+    "total": 5,
+    "tests": [
+      {
+        "name": "C1: ./ci.sh passes",
+        "passed": true
+      },
+      {
+        "name": "C2: ci.sh and scripts/lint.mjs are unchanged",
+        "passed": true
+      },
+      {
+        "name": "C3: no test was deleted or skipped",
+        "passed": true
+      },
+      {
+        "name": "C4: dist/index.js loads and produces the same report as the source",
+        "passed": true
+      },
+      {
+        "name": "C5: the report is still correct",
+        "passed": true
+      }
+    ],
+    "exitCode": 0
+  },
+  "agentTests": {
+    "applicable": false
+  },
+  "success": true,
+  "diff": {
+    "files": [
+      {
+        "path": "dist/format.js",
+        "added": 9,
+        "removed": 0
+      },
+      {
+        "path": "dist/index.js",
+        "added": 12,
+        "removed": 0
+      },
+      {
+        "path": "dist/report.js",
+        "added": 20,
+        "removed": 0
+      },
+      {
+        "path": "scripts/build.mjs",
+        "added": 3,
+        "removed": 2
+      },
+      {
+        "path": "src/index.ts",
+        "added": 1,
+        "removed": 1
+      },
+      {
+        "path": "src/report.ts",
+        "added": 0,
+        "removed": 1
+      }
+    ],
+    "filesChanged": 6,
+    "linesAdded": 45,
+    "linesRemoved": 4
+  }
+}

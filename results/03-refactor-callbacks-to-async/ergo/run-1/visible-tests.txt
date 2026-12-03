@@ -1,0 +1,19 @@
+
+> shop-data@1.0.0 test
+> node --test "test/**/*.test.ts"
+
+✔ users: create, get, validation, not found (2.09225ms)
+✔ users: deactivate and list active (5.276792ms)
+✔ orders: create, totals, validation (0.330083ms)
+✔ orders: list for user (0.30275ms)
+✔ invoices: numbering, duplicates, missing order (0.350417ms)
+✔ reports: revenue by user (0.44525ms)
+✔ database errors are propagated (0.258667ms)
+ℹ tests 7
+ℹ suites 0
+ℹ pass 7
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 64.46775

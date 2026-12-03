@@ -1,0 +1,146 @@
+{
+  "scenario": "02-feature-task-filters-pagination",
+  "model": "opus",
+  "modelId": "global.anthropic.claude-opus-5-5",
+  "run": 3,
+  "timestamp": "2026-12-03T14:36:49.525Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 9,
+    "assistantMessages": 17,
+    "toolCalls": {
+      "Bash": 5,
+      "Edit": 3
+    },
+    "durationMs": 77543,
+    "wallClockMs": 79177,
+    "finalMessage": "`GET /tasks` now supports the `status`, `assignee`, `limit` and `cursor` parameters as specified. All 11 tests pass: the 4 that were already there and 7 new ones.\n\n**How pagination works:** the cursor records the `(createdAt, id)` of the last task on the page, and the next page starts strictly after that task. It is not a position count, so creating new tasks can't shift items between pages and cause repeats or gaps. The cursor is base64url-encoded JSON, which keeps it opaque to clients. To decide whether `nextCursor` should be `null`, the endpoint checks for one extra item beyond the page. So a page that is exactly full and is also the last one correctly returns `null`.\n\n**Code:** the parsing, filtering and cursor logic is in a new file, `src/listing.ts`. `src/app.ts` only got small changes: it calls the new code and turns query errors into `400 invalid_query`. The old sort function moved into the new module unchanged.\n\n**New tests** cover:\n- the default page size of 20, and `null` on an exactly full last page\n- filtering by one or more statuses, by assignee, by `none`, and combined filters\n- 30 tasks with many sharing a `createdAt`, paged through at several page sizes (with and without a filter); each task appears exactly once, in order\n- tasks created through the API between page requests showing up on later pages\n- 17 invalid inputs, including `limit=0`, `101`, `2.5` and `1e1`, `status=open,`, an empty cursor, and cursors that decode correctly but contain bad data\n\n**Choices I made where the spec is silent:**\n- `status=open&status=done` (the parameter repeated) is treated like `status=open,done`. Empty entries such as `status=` or `status=open,` return 400.\n- A user actually named `none` can't be filtered for, since that value means \"no assignee\". This follows the spec, but someone should confirm it's acceptable.\n- The cursor doesn't store the filters. If a client changes filters partway through, it gets the new filter's results starting after the cursor position rather than an error. If the frontend would rather get a 400, I can add the filters to the cursor.\n\n**Two limits on the \"stable pagination\" guarantee:**\n- **Ids past 9999:** ids are compared as text, as the existing sort already did. Once ids reach `t_10000`, a task created in the same millisecond as `t_9999` would sort before it. If that happened between page requests, a client could miss it. Fixing this means comparing ids by their number or padding them wider.\n- **Clock going backwards:** `createdAt` comes from the server clock. If the clock jumps back (for example after an NTP correction), a new task can sort before a cursor that has already been issued, and a client in the middle of paging won't see it. Fixing this would need a creation timestamp that never decreases.\n\nNeither is a problem at current data sizes, and I didn't change any existing behaviour for them."
+  },
+  "tokens": {
+    "input": 16,
+    "output": 9004,
+    "cacheRead": 42411,
+    "cacheWrite": 11960
+  },
+  "costUsd": 0.2485,
+  "cost": {
+    "in": 0.0684,
+    "out": 0.1801,
+    "total": 0.2485,
+    "breakdown": {
+      "input": 0.0001,
+      "cacheWrite": 0.0598,
+      "cacheRead": 0.0085,
+      "output": 0.1801
+    },
+    "pricesPerMTok": {
+      "input": 4,
+      "output": 20,
+      "cacheWrite": 5,
+      "cacheWrite1h": 8,
+      "cacheRead": 0.2
+    }
+  },
+  "claudeCodeReportedCostUsd": 0.2484262,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 11,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 12,
+    "total": 12,
+    "tests": [
+      {
+        "name": "B1: default response shape and default limit of 20",
+        "passed": true
+      },
+      {
+        "name": "B2: nextCursor is null when everything fits in one page",
+        "passed": true
+      },
+      {
+        "name": "B3: walking all pages returns every task once, in order",
+        "passed": true
+      },
+      {
+        "name": "B4: last page is exactly full -> nextCursor null on it",
+        "passed": true
+      },
+      {
+        "name": "B5: status filter, single and multiple values",
+        "passed": true
+      },
+      {
+        "name": "B6: assignee filter, including 'none'",
+        "passed": true
+      },
+      {
+        "name": "B7: filters combine",
+        "passed": true
+      },
+      {
+        "name": "B8: ties on createdAt are ordered by id and never duplicated or skipped across pages",
+        "passed": true
+      },
+      {
+        "name": "B9: tasks created between page requests appear on later pages, nothing repeats",
+        "passed": true
+      },
+      {
+        "name": "B10: limit bounds",
+        "passed": true
+      },
+      {
+        "name": "B11: invalid status and malformed cursor are rejected",
+        "passed": true
+      },
+      {
+        "name": "B12: existing endpoints still work (regression)",
+        "passed": true
+      }
+    ],
+    "exitCode": 0
+  },
+  "agentTests": {
+    "applicable": true,
+    "files": [
+      "test/app.test.ts"
+    ],
+    "onOriginal": {
+      "passed": 4,
+      "total": 9
+    },
+    "onReference": {
+      "passed": 11,
+      "total": 11
+    },
+    "detectsBug": true,
+    "passOnReference": true
+  },
+  "success": true,
+  "diff": {
+    "files": [
+      {
+        "path": "src/app.ts",
+        "added": 4,
+        "removed": 7
+      },
+      {
+        "path": "src/listing.ts",
+        "added": 88,
+        "removed": 0
+      },
+      {
+        "path": "test/app.test.ts",
+        "added": 165,
+        "removed": 0
+      }
+    ],
+    "filesChanged": 3,
+    "linesAdded": 257,
+    "linesRemoved": 7
+  }
+}

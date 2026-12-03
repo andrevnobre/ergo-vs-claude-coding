@@ -1,0 +1,345 @@
+diff --git a/src/app.ts b/src/app.ts
+index b143ad8..0e353df 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -1,12 +1,8 @@
+ import { createServer, type Server } from "node:http";
+ import { readJson, sendError, sendJson } from "./http.ts";
++import { listTasks, parseListQuery, QueryError } from "./query.ts";
+ import { STATUSES, type Status, type TaskStore } from "./store.ts";
+ 
+-function byCreatedAt(a: { createdAt: string; id: string }, b: { createdAt: string; id: string }): number {
+-  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+-}
+-
+ export function createApp(store: TaskStore): Server {
+   return createServer(async (req, res) => {
+     const url = new URL(req.url ?? "/", "http://localhost");
+@@ -14,8 +10,14 @@ export function createApp(store: TaskStore): Server {
+ 
+     try {
+       if (req.method === "GET" && parts.length === 1 && parts[0] === "tasks") {
+-        const items = store.all().sort(byCreatedAt);
+-        return sendJson(res, 200, { items });
++        let query;
++        try {
++          query = parseListQuery(url.searchParams);
++        } catch (err) {
++          if (err instanceof QueryError) return sendError(res, 400, "invalid_query", err.message);
++          throw err;
++        }
++        return sendJson(res, 200, listTasks(store.all(), query));
+       }
+ 
+       if (req.method === "GET" && parts.length === 2 && parts[0] === "tasks") {
+diff --git a/src/query.ts b/src/query.ts
+new file mode 100644
+index 0000000..3ac99fd
+--- /dev/null
++++ b/src/query.ts
+@@ -0,0 +1,101 @@
++import { STATUSES, type Status, type Task } from "./store.ts";
++
++export const DEFAULT_LIMIT = 20;
++export const MAX_LIMIT = 100;
++
++/** Position in the (createdAt, id) ordering: the last item of the previous page. */
++export interface CursorKey {
++  createdAt: string;
++  id: string;
++}
++
++export interface ListQuery {
++  statuses: Set<Status> | null;
++  /** null = no filter; "none" is translated to { unassigned: true }. */
++  assignee: { unassigned: true } | { user: string } | null;
++  limit: number;
++  after: CursorKey | null;
++}
++
++export class QueryError extends Error {}
++
++export function compareKey(a: CursorKey, b: CursorKey): number {
++  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
++  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
++}
++
++export function encodeCursor(key: CursorKey): string {
++  return Buffer.from(JSON.stringify([key.createdAt, key.id]), "utf8").toString("base64url");
++}
++
++export function decodeCursor(cursor: string): CursorKey {
++  const malformed = new QueryError("cursor is malformed; use the nextCursor value from a previous response");
++  if (cursor === "" || !/^[A-Za-z0-9_-]+$/.test(cursor)) throw malformed;
++  let parsed: unknown;
++  try {
++    parsed = JSON.parse(Buffer.from(cursor, "base64url").toString("utf8"));
++  } catch {
++    throw malformed;
++  }
++  if (
++    !Array.isArray(parsed) ||
++    parsed.length !== 2 ||
++    typeof parsed[0] !== "string" ||
++    typeof parsed[1] !== "string" ||
++    Number.isNaN(Date.parse(parsed[0]))
++  ) {
++    throw malformed;
++  }
++  return { createdAt: parsed[0], id: parsed[1] };
++}
++
++export function parseListQuery(params: URLSearchParams): ListQuery {
++  let statuses: Set<Status> | null = null;
++  const statusParams = params.getAll("status");
++  if (statusParams.length > 0) {
++    statuses = new Set();
++    for (const value of statusParams.flatMap((p) => p.split(","))) {
++      const s = value.trim();
++      if (!STATUSES.includes(s as Status)) {
++        throw new QueryError(`invalid status "${s}"; must be one of ${STATUSES.join(", ")}`);
++      }
++      statuses.add(s as Status);
++    }
++  }
++
++  const assigneeParam = params.get("assignee");
++  const assignee =
++    assigneeParam === null ? null : assigneeParam === "none" ? { unassigned: true as const } : { user: assigneeParam };
++
++  let limit = DEFAULT_LIMIT;
++  const limitParam = params.get("limit");
++  if (limitParam !== null) {
++    limit = /^[0-9]+$/.test(limitParam) ? Number(limitParam) : NaN;
++    if (!Number.isInteger(limit) || limit < 1 || limit > MAX_LIMIT) {
++      throw new QueryError(`limit must be an integer from 1 to ${MAX_LIMIT}`);
++    }
++  }
++
++  const cursorParam = params.get("cursor");
++  const after = cursorParam === null ? null : decodeCursor(cursorParam);
++
++  return { statuses, assignee, limit, after };
++}
++
++export function listTasks(tasks: Task[], q: ListQuery): { items: Task[]; nextCursor: string | null } {
++  const matching = tasks
++    .filter((t) => {
++      if (q.statuses && !q.statuses.has(t.status)) return false;
++      if (q.assignee) {
++        if ("unassigned" in q.assignee ? t.assignee !== null : t.assignee !== q.assignee.user) return false;
++      }
++      if (q.after && compareKey(t, q.after) <= 0) return false;
++      return true;
++    })
++    .sort(compareKey);
++
++  const items = matching.slice(0, q.limit);
++  const hasMore = matching.length > q.limit;
++  const last = items[items.length - 1];
++  return { items, nextCursor: hasMore && last ? encodeCursor(last) : null };
++}
+diff --git a/test/list.test.ts b/test/list.test.ts
+new file mode 100644
+index 0000000..26a5d1b
+--- /dev/null
++++ b/test/list.test.ts
+@@ -0,0 +1,197 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import type { AddressInfo } from "node:net";
++import { createApp } from "../src/app.ts";
++import { TaskStore, type Task } from "../src/store.ts";
++
++async function withServer(store: TaskStore, fn: (base: string) => Promise<void>) {
++  const server = createApp(store);
++  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
++  const { port } = server.address() as AddressInfo;
++  try {
++    await fn(`http://127.0.0.1:${port}`);
++  } finally {
++    await new Promise((resolve) => server.close(resolve));
++  }
++}
++
++async function get(base: string, query: string) {
++  const res = await fetch(`${base}/tasks${query}`);
++  return { status: res.status, body: await res.json() };
++}
++
++/** Follows nextCursor until exhausted, keeping the given filters. */
++async function walk(base: string, filters: string, between?: (page: number) => void): Promise<Task[][]> {
++  const pages: Task[][] = [];
++  let cursor: string | null = null;
++  do {
++    const sep = filters ? "&" : "";
++    const q = `?${filters}${cursor ? `${sep}cursor=${encodeURIComponent(cursor)}` : ""}`;
++    const { status, body } = await get(base, q);
++    assert.equal(status, 200, JSON.stringify(body));
++    pages.push(body.items);
++    cursor = body.nextCursor;
++    between?.(pages.length);
++    assert.ok(pages.length < 1000, "pagination did not terminate");
++  } while (cursor !== null);
++  return pages;
++}
++
++const ts = (n: number) => new Date(Date.UTC(2026, 0, 1) + n * 1000).toISOString();
++const titles = (items: Task[]) => items.map((t) => t.title);
++
++test("defaults to 20 items with a nextCursor, null on the last page", async () => {
++  const store = new TaskStore();
++  for (let i = 0; i < 25; i++) store.add({ title: `t${i}`, createdAt: ts(i) });
++  await withServer(store, async (base) => {
++    const first = await get(base, "");
++    assert.equal(first.body.items.length, 20);
++    assert.equal(typeof first.body.nextCursor, "string");
++    const second = await get(base, `?cursor=${first.body.nextCursor}`);
++    assert.deepEqual(titles(second.body.items), ["t20", "t21", "t22", "t23", "t24"]);
++    assert.equal(second.body.nextCursor, null);
++  });
++});
++
++test("nextCursor is null when the page ends exactly at the last item", async () => {
++  const store = new TaskStore();
++  for (let i = 0; i < 4; i++) store.add({ title: `t${i}`, createdAt: ts(i) });
++  await withServer(store, async (base) => {
++    const pages = await walk(base, "limit=2");
++    assert.deepEqual(pages.map(titles), [["t0", "t1"], ["t2", "t3"]]);
++  });
++});
++
++test("empty store returns no items and null cursor", async () => {
++  await withServer(new TaskStore(), async (base) => {
++    assert.deepEqual((await get(base, "")).body, { items: [], nextCursor: null });
++  });
++});
++
++test("orders by createdAt then id, and pages through ties exactly once", async () => {
++  const store = new TaskStore();
++  // Inserted out of order; many share the same createdAt.
++  const expected: string[] = [];
++  for (let i = 0; i < 7; i++) store.add({ title: `late${i}`, createdAt: ts(2) });
++  for (let i = 0; i < 5; i++) store.add({ title: `early${i}`, createdAt: ts(1) });
++  expected.push(...[0, 1, 2, 3, 4].map((i) => `early${i}`), ...[0, 1, 2, 3, 4, 5, 6].map((i) => `late${i}`));
++  await withServer(store, async (base) => {
++    for (const limit of [1, 2, 3, 5, 100]) {
++      const pages = await walk(base, `limit=${limit}`);
++      assert.deepEqual(pages.flat().map((t) => t.title), expected, `limit=${limit}`);
++      assert.ok(pages.every((p) => p.length <= limit));
++    }
++  });
++});
++
++test("pagination is stable when tasks are created between pages", async () => {
++  const store = new TaskStore();
++  // Three tasks at ts(0), three at ts(1): page boundaries fall inside tie groups.
++  for (let i = 0; i < 6; i++) store.add({ title: `t${i}`, createdAt: ts(i < 3 ? 0 : 1) });
++  await withServer(store, async (base) => {
++    const pages = await walk(base, "limit=2", (page) => {
++      if (page > 4) return;
++      // A task created "now" (later than everything)...
++      store.add({ title: `now${page}`, createdAt: ts(100 + page) });
++      // ...and one sharing createdAt with existing tasks (same ms, larger id).
++      store.add({ title: `tie${page}`, createdAt: ts(1) });
++    });
++    const got = pages.flat().map((t) => t.title);
++    assert.deepEqual(got, [
++      "t0", "t1", "t2", // ts(0)
++      "t3", "t4", "t5", "tie1", "tie2", "tie3", "tie4", // ts(1), by id
++      "now1", "now2", "now3", "now4",
++    ]);
++  });
++});
++
++test("filters by a single status and by multiple statuses", async () => {
++  const store = new TaskStore();
++  store.add({ title: "a", status: "open", createdAt: ts(1) });
++  store.add({ title: "b", status: "in_progress", createdAt: ts(2) });
++  store.add({ title: "c", status: "done", createdAt: ts(3) });
++  store.add({ title: "d", status: "open", createdAt: ts(4) });
++  await withServer(store, async (base) => {
++    assert.deepEqual(titles((await get(base, "?status=open")).body.items), ["a", "d"]);
++    assert.deepEqual(titles((await get(base, "?status=open,in_progress")).body.items), ["a", "b", "d"]);
++    assert.deepEqual(titles((await get(base, "?status=done")).body.items), ["c"]);
++  });
++});
++
++test("filters by assignee, with 'none' meaning unassigned", async () => {
++  const store = new TaskStore();
++  store.add({ title: "a", assignee: "ana", createdAt: ts(1) });
++  store.add({ title: "b", assignee: null, createdAt: ts(2) });
++  store.add({ title: "c", assignee: "anabel", createdAt: ts(3) });
++  store.add({ title: "d", createdAt: ts(4) });
++  await withServer(store, async (base) => {
++    assert.deepEqual(titles((await get(base, "?assignee=ana")).body.items), ["a"]);
++    assert.deepEqual(titles((await get(base, "?assignee=none")).body.items), ["b", "d"]);
++    assert.deepEqual(titles((await get(base, "?assignee=nobody")).body.items), []);
++  });
++});
++
++test("combines filters with pagination", async () => {
++  const store = new TaskStore();
++  for (let i = 0; i < 30; i++) {
++    store.add({
++      title: `t${i}`,
++      status: (["open", "in_progress", "done"] as const)[i % 3],
++      assignee: i % 2 === 0 ? "ana" : null,
++      createdAt: ts(Math.floor(i / 4)), // groups of ties
++    });
++  }
++  await withServer(store, async (base) => {
++    const pages = await walk(base, "status=open,done&assignee=ana&limit=3");
++    const got = pages.flat();
++    const expected = store
++      .all()
++      .filter((t) => t.status !== "in_progress" && t.assignee === "ana")
++      .map((t) => t.title);
++    assert.deepEqual(titles(got), expected);
++    assert.ok(pages.every((p) => p.length <= 3));
++  });
++});
++
++test("rejects invalid query parameters with 400 invalid_query", async () => {
++  const store = new TaskStore();
++  store.add({ title: "a" });
++  await withServer(store, async (base) => {
++    const bad = [
++      "?status=closed",
++      "?status=open,closed",
++      "?status=",
++      "?status=open,",
++      "?limit=0",
++      "?limit=101",
++      "?limit=-1",
++      "?limit=1.5",
++      "?limit=abc",
++      "?limit=",
++      "?limit=1e1",
++      "?cursor=",
++      "?cursor=garbage!!",
++      "?cursor=bm90IGpzb24", // "not json"
++      `?cursor=${Buffer.from('{"a":1}').toString("base64url")}`,
++      `?cursor=${Buffer.from('["not a date","t_0001"]').toString("base64url")}`,
++    ];
++    for (const q of bad) {
++      const { status, body } = await get(base, q);
++      assert.equal(status, 400, q);
++      assert.equal(body.error.code, "invalid_query", q);
++      assert.equal(typeof body.error.message, "string", q);
++      assert.ok(body.error.message.length > 0, q);
++    }
++  });
++});
++
++test("accepts limit boundaries 1 and 100", async () => {
++  const store = new TaskStore();
++  for (let i = 0; i < 101; i++) store.add({ title: `t${i}`, createdAt: ts(i) });
++  await withServer(store, async (base) => {
++    assert.equal((await get(base, "?limit=1")).body.items.length, 1);
++    const max = await get(base, "?limit=100");
++    assert.equal(max.body.items.length, 100);
++    assert.notEqual(max.body.nextCursor, null);
++  });
++});

@@ -1,0 +1,17 @@
+
+> checkout@1.0.0 test
+> node --test "test/**/*.test.ts"
+
+✔ subtotal (0.371ms)
+✔ percent discount (0.671083ms)
+✔ fixed discount (0.07575ms)
+✔ unknown code (0.162417ms)
+✔ checkout charges the discounted total (0.070416ms)
+ℹ tests 5
+ℹ suites 0
+ℹ pass 5
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 52.817208

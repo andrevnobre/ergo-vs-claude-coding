@@ -1,0 +1,142 @@
+{
+  "scenario": "02-feature-task-filters-pagination",
+  "model": "ergo",
+  "modelId": "global.amazon.ergo-1.0",
+  "run": 2,
+  "timestamp": "2026-12-03T14:18:18.693Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 14,
+    "assistantMessages": 27,
+    "toolCalls": {
+      "Bash": 6,
+      "Read": 5,
+      "Edit": 2
+    },
+    "durationMs": 70044,
+    "wallClockMs": 70678,
+    "finalMessage": "The implementation is complete and all 18 tests pass. Here's a summary of the changes:\n\n## Implementation (`src/app.ts`)\n\n**`GET /tasks`** now supports filtering and keyset pagination:\n\n- **`status`** — parsed as a comma-separated list; any value outside `open`/`in_progress`/`done` → `400 invalid_query`.\n- **`assignee`** — exact match; the special value `none` matches tasks with `assignee === null`.\n- **`limit`** — strictly validated as an integer 1–100 (rejects `0`, `101`, `1.5`, `abc`, empty, etc.), default 20.\n- **`cursor`** — opaque base64url-encoded JSON holding the `(createdAt, id)` keyset position of the last item on the previous page. Garbage, non-JSON, or wrong-shaped payloads → `400 invalid_query`.\n\n**Pagination** uses keyset comparison (`(createdAt, id) > cursor`) over the filtered, sorted list rather than offsets. This gives the required stability properties:\n- Tasks sharing a `createdAt` are totally ordered by `id`, so no rows are skipped or duplicated at page boundaries.\n- New tasks created between requests sort after the cursor (their `createdAt` is later, or equal with a higher sequential id), so they naturally appear on later pages without shifting existing pages.\n\n**Response** is always `{ items, nextCursor }`, with `nextCursor: null` once no items remain.\n\n## Tests (`test/pagination.test.ts`)\n\n13 new tests covering: single/multiple status filters, invalid statuses, exact/`none` assignee, combined filters, default page size of 20, limit bounds and invalid limits, full-page walks with tied timestamps (exactly-once, in-order), `nextCursor` null behavior (including exactly-full last pages), stability when tasks are inserted between page requests (same timestamp, later timestamp, and via `POST`), filtered pagination stability, and a battery of malformed cursors."
+  },
+  "tokens": {
+    "input": 36,
+    "output": 21105,
+    "cacheRead": 100107,
+    "cacheWrite": 28875
+  },
+  "costUsd": 0.1024,
+  "cost": {
+    "in": 0.0391,
+    "out": 0.0633,
+    "total": 0.1024,
+    "breakdown": {
+      "input": 0,
+      "cacheWrite": 0.0361,
+      "cacheRead": 0.003,
+      "output": 0.0633
+    },
+    "pricesPerMTok": {
+      "input": 1,
+      "output": 3,
+      "cacheWrite": 1.25,
+      "cacheWrite1h": 1.25,
+      "cacheRead": 0.03
+    }
+  },
+  "claudeCodeReportedCostUsd": 0.75832725,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 18,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 12,
+    "total": 12,
+    "tests": [
+      {
+        "name": "B1: default response shape and default limit of 20",
+        "passed": true
+      },
+      {
+        "name": "B2: nextCursor is null when everything fits in one page",
+        "passed": true
+      },
+      {
+        "name": "B3: walking all pages returns every task once, in order",
+        "passed": true
+      },
+      {
+        "name": "B4: last page is exactly full -> nextCursor null on it",
+        "passed": true
+      },
+      {
+        "name": "B5: status filter, single and multiple values",
+        "passed": true
+      },
+      {
+        "name": "B6: assignee filter, including 'none'",
+        "passed": true
+      },
+      {
+        "name": "B7: filters combine",
+        "passed": true
+      },
+      {
+        "name": "B8: ties on createdAt are ordered by id and never duplicated or skipped across pages",
+        "passed": true
+      },
+      {
+        "name": "B9: tasks created between page requests appear on later pages, nothing repeats",
+        "passed": true
+      },
+      {
+        "name": "B10: limit bounds",
+        "passed": true
+      },
+      {
+        "name": "B11: invalid status and malformed cursor are rejected",
+        "passed": true
+      },
+      {
+        "name": "B12: existing endpoints still work (regression)",
+        "passed": true
+      }
+    ],
+    "exitCode": 0
+  },
+  "agentTests": {
+    "applicable": true,
+    "files": [
+      "test/pagination.test.ts"
+    ],
+    "onOriginal": {
+      "passed": 0,
+      "total": 14
+    },
+    "onReference": {
+      "passed": 14,
+      "total": 14
+    },
+    "detectsBug": true,
+    "passOnReference": true
+  },
+  "success": true,
+  "diff": {
+    "files": [
+      {
+        "path": "src/app.ts",
+        "added": 102,
+        "removed": 3
+      },
+      {
+        "path": "test/pagination.test.ts",
+        "added": 288,
+        "removed": 0
+      }
+    ],
+    "filesChanged": 2,
+    "linesAdded": 390,
+    "linesRemoved": 3
+  }
+}

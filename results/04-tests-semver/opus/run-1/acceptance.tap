@@ -1,0 +1,142 @@
+TAP version 13
+# Subtest: T0: src/semver.ts is unchanged
+ok 1 - T0: src/semver.ts is unchanged
+  ---
+  duration_ms: 2.527625
+  type: 'test'
+  ...
+# Subtest: T1: the agent's suite passes on the original code
+ok 2 - T1: the agent's suite passes on the original code
+  ---
+  duration_ms: 193.428583
+  type: 'test'
+  ...
+# Subtest: M01 leading zeros accepted is detected
+ok 3 - M01 leading zeros accepted is detected
+  ---
+  duration_ms: 130.758542
+  type: 'test'
+  ...
+# Subtest: M02 'v' prefix rejected is detected
+ok 4 - M02 'v' prefix rejected is detected
+  ---
+  duration_ms: 129.024333
+  type: 'test'
+  ...
+# Subtest: M03 surrounding whitespace not ignored is detected
+ok 5 - M03 surrounding whitespace not ignored is detected
+  ---
+  duration_ms: 165.815792
+  type: 'test'
+  ...
+# Subtest: M04 major/minor/patch compared as strings is detected
+ok 6 - M04 major/minor/patch compared as strings is detected
+  ---
+  duration_ms: 171.669042
+  type: 'test'
+  ...
+# Subtest: M05 prerelease sorts above release is detected
+ok 7 - M05 prerelease sorts above release is detected
+  ---
+  duration_ms: 174.702376
+  type: 'test'
+  ...
+# Subtest: M06 numeric prerelease ids compared as strings is detected
+ok 8 - M06 numeric prerelease ids compared as strings is detected
+  ---
+  duration_ms: 136.282167
+  type: 'test'
+  ...
+# Subtest: M07 numeric ids sort after alphanumeric is detected
+ok 9 - M07 numeric ids sort after alphanumeric is detected
+  ---
+  duration_ms: 138.37925
+  type: 'test'
+  ...
+# Subtest: M08 fewer prerelease ids sorts higher is detected
+ok 10 - M08 fewer prerelease ids sorts higher is detected
+  ---
+  duration_ms: 134.199209
+  type: 'test'
+  ...
+# Subtest: M09 caret on 0.x behaves like 1.x is detected
+ok 11 - M09 caret on 0.x behaves like 1.x is detected
+  ---
+  duration_ms: 142.01175
+  type: 'test'
+  ...
+# Subtest: M10 caret on 0.0.x too wide is detected
+ok 12 - M10 caret on 0.0.x too wide is detected
+  ---
+  duration_ms: 129.059917
+  type: 'test'
+  ...
+# Subtest: M11 tilde upper bound is next major is detected
+ok 13 - M11 tilde upper bound is next major is detected
+  ---
+  duration_ms: 128.608625
+  type: 'test'
+  ...
+# Subtest: M12 '||' alternatives ignored is detected
+ok 14 - M12 '||' alternatives ignored is detected
+  ---
+  duration_ms: 124.832
+  type: 'test'
+  ...
+# Subtest: M13 space-separated comparators OR'ed is detected
+ok 15 - M13 space-separated comparators OR'ed is detected
+  ---
+  duration_ms: 125.463375
+  type: 'test'
+  ...
+# Subtest: M14 prereleases match any range is detected
+ok 16 - M14 prereleases match any range is detected
+  ---
+  duration_ms: 126.374458
+  type: 'test'
+  ...
+# Subtest: M15 x-range upper bound inclusive is detected
+ok 17 - M15 x-range upper bound inclusive is detected
+  ---
+  duration_ms: 125.622542
+  type: 'test'
+  ...
+# Subtest: M16 '>' behaves like '>=' is detected
+ok 18 - M16 '>' behaves like '>=' is detected
+  ---
+  duration_ms: 125.878334
+  type: 'test'
+  ...
+# Subtest: M17 '<=' behaves like '<' is detected
+ok 19 - M17 '<=' behaves like '<' is detected
+  ---
+  duration_ms: 132.901459
+  type: 'test'
+  ...
+# Subtest: M18 invalid version in satisfies throws is detected
+ok 20 - M18 invalid version in satisfies throws is detected
+  ---
+  duration_ms: 133.035917
+  type: 'test'
+  ...
+# Subtest: M19 invalid range silently matches nothing is detected
+ok 21 - M19 invalid range silently matches nothing is detected
+  ---
+  duration_ms: 129.539542
+  type: 'test'
+  ...
+# Subtest: M20 compare returns 0 on invalid input is detected
+ok 22 - M20 compare returns 0 on invalid input is detected
+  ---
+  duration_ms: 131.208583
+  type: 'test'
+  ...
+1..22
+# tests 22
+# suites 0
+# pass 22
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 3011.719252

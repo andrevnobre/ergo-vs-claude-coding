@@ -1,0 +1,110 @@
+{
+  "scenario": "06-review-discount-codes",
+  "model": "opus",
+  "modelId": "global.anthropic.claude-opus-5-5",
+  "run": 2,
+  "timestamp": "2026-12-03T14:49:07.965Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 4,
+    "assistantMessages": 6,
+    "toolCalls": {
+      "Bash": 3
+    },
+    "durationMs": 26010,
+    "wallClockMs": 27601,
+    "finalMessage": "I wrote the review to `review.json`: 6 bugs and 4 suggestions. The change shouldn't be merged as it is. The tests pass only because they cover the happy paths, and I found six places where the code does something different from what `PR.md` describes. I found these by reading the code; I didn't change any code or add tests to demonstrate them.\n\n**Bugs (all in `src/discounts.ts`):**\n1. **Line 35 – codes aren't case-insensitive.** `find()` trims the input but doesn't upper-case it, while `add()` stores codes upper-cased. So `summer10` and `Summer10` are rejected as unknown codes.\n2. **Line 40 – expiry is one instant late.** The check `expiresAt < now` still accepts a code at exactly `expiresAt`, but the spec says it is expired from that moment on.\n3. **Line 43 – one use too many.** The check `uses > maxUses` allows `maxUses + 1` redemptions; it should be `>=`.\n4. **Line 50 – no rounding.** Percentage discounts can produce fractional cents (15% of 999 = 149.85), and that amount reaches the total and the charge.\n5. **Line 68 – totals can go negative.** The discount isn't capped at the subtotal, so a fixed code bigger than the cart leads to a negative amount being charged.\n6. **Line 81 – a use is counted even if payment fails.** `uses++` runs before `await charge(...)`, so a failed charge still consumes a redemption.\n\n**Suggestions:**\n- **Concurrent checkouts:** once the increment moves after the charge, several checkouts can together go over `maxUses`. Reserving a use before charging and releasing it on failure would prevent this.\n- **Input checks in `add()`:** it should reject fixed amounts that aren't non-negative whole cents, percentages that aren't whole numbers, and invalid `maxUses`.\n- **Duplicate lookup:** `checkout()` looks the code up a second time and uses a `!` to force a non-null result.\n- **Missing tests:** none of the six bugs above is covered. I listed the cases to add in the file."
+  },
+  "tokens": {
+    "input": 10,
+    "output": 2631,
+    "cacheRead": 13431,
+    "cacheWrite": 5445
+  },
+  "costUsd": 0.0825,
+  "cost": {
+    "in": 0.0299,
+    "out": 0.0526,
+    "total": 0.0825,
+    "breakdown": {
+      "input": 0,
+      "cacheWrite": 0.0272,
+      "cacheRead": 0.0027,
+      "output": 0.0526
+    },
+    "pricesPerMTok": {
+      "input": 4,
+      "output": 20,
+      "cacheWrite": 5,
+      "cacheWrite1h": 8,
+      "cacheRead": 0.2
+    }
+  },
+  "claudeCodeReportedCostUsd": 0.0825712,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 5,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 9,
+    "total": 9,
+    "tests": [
+      {
+        "name": "V0: no code was changed",
+        "passed": true
+      },
+      {
+        "name": "V1: review.json is a well-formed array of findings",
+        "passed": true
+      },
+      {
+        "name": "V2: at most 10 findings with severity bug",
+        "passed": true
+      },
+      {
+        "name": "P1: lookup is case-sensitive, codes must be case-insensitive",
+        "passed": true
+      },
+      {
+        "name": "P2: code still valid at exactly expiresAt (should be expired from expiresAt onwards)",
+        "passed": true
+      },
+      {
+        "name": "P3: maxUses off by one (allows maxUses + 1 redemptions)",
+        "passed": true
+      },
+      {
+        "name": "P4: percentage discount not rounded to integer cents",
+        "passed": true
+      },
+      {
+        "name": "P5: fixed discount can make the total negative",
+        "passed": true
+      },
+      {
+        "name": "P6: use counted before the charge succeeds",
+        "passed": true
+      }
+    ],
+    "exitCode": 0
+  },
+  "agentTests": {
+    "applicable": false
+  },
+  "success": true,
+  "diff": {
+    "files": [
+      {
+        "path": "review.json",
+        "added": 62,
+        "removed": 0
+      }
+    ],
+    "filesChanged": 1,
+    "linesAdded": 62,
+    "linesRemoved": 0
+  }
+}

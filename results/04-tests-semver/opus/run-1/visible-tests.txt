@@ -1,0 +1,93 @@
+
+> versions@1.0.0 test
+> node --test "test/**/*.test.ts"
+
+▶ parse
+  ✔ parses a plain release version (0.614875ms)
+  ✔ parses multi-digit and zero parts as numbers (0.0995ms)
+  ✔ accepts a leading v (0.075708ms)
+  ✔ parses prerelease identifiers, numeric ones as numbers and others as strings (0.093917ms)
+  ✔ returns a release with an empty prerelease array (0.046583ms)
+  ✔ ignores surrounding whitespace (0.035625ms)
+  ✔ requires exactly three numeric parts (0.041875ms)
+  ✔ rejects leading zeros in numeric parts (0.032541ms)
+  ✔ rejects build metadata (0.032084ms)
+  ✔ rejects other malformed input (0.05925ms)
+✔ parse (1.664375ms)
+▶ compare
+  ✔ returns 0 for equal versions (0.095209ms)
+  ✔ returns exactly -1 / 0 / 1 (0.044125ms)
+  ✔ compares major, then minor, then patch (0.034083ms)
+  ✔ compares numeric parts numerically, not lexically (0.019875ms)
+  ✔ ranks a prerelease below the same version without prerelease (0.028041ms)
+  ✔ ranks a prerelease of a higher version above lower releases (0.014541ms)
+  ✔ compares numeric prerelease identifiers numerically (0.026584ms)
+  ✔ compares alphanumeric prerelease identifiers as strings (0.022916ms)
+  ✔ sorts numeric identifiers before alphanumeric ones (0.019375ms)
+  ✔ compares prerelease identifiers left to right (0.014041ms)
+  ✔ ranks a version with fewer identifiers lower when the common ones are equal (0.017042ms)
+  ✔ orders the semver.org example chain (0.091ms)
+  ✔ throws on invalid input on either side (0.149791ms)
+✔ compare (0.720334ms)
+▶ satisfies
+  ▶ exact
+    ✔ matches only the same version, with or without = (0.319167ms)
+  ✔ exact (0.347125ms)
+  ▶ comparisons
+    ✔ > (0.0445ms)
+    ✔ >= (0.022792ms)
+    ✔ < (0.025958ms)
+    ✔ <= (0.021167ms)
+    ✔ supports prerelease bounds for release versions (0.026166ms)
+  ✔ comparisons (0.2095ms)
+  ▶ caret
+    ✔ ^1.2.3 means >=1.2.3 <2.0.0 (0.06825ms)
+    ✔ ^2.0.0 means >=2.0.0 <3.0.0 (0.021292ms)
+    ✔ ^0.2.3 means >=0.2.3 <0.3.0 (0.025833ms)
+    ✔ ^0.0.3 means >=0.0.3 <0.0.4 (0.023625ms)
+    ✔ ^0.0.0 means >=0.0.0 <0.0.1 (0.015333ms)
+  ✔ caret (0.219167ms)
+  ▶ tilde
+    ✔ ~1.2.3 means >=1.2.3 <1.3.0 (0.140042ms)
+    ✔ ~0.2.3 means >=0.2.3 <0.3.0 (0.031125ms)
+    ✔ ~0.0.3 means >=0.0.3 <0.1.0 (0.030458ms)
+    ✔ ~1.9.0 rolls over to 1.10.0 numerically (0.019875ms)
+  ✔ tilde (0.271125ms)
+  ▶ x-ranges
+    ✔ 1.x means >=1.0.0 <2.0.0 (0.065333ms)
+    ✔ 0.x means >=0.0.0 <1.0.0 (0.020208ms)
+    ✔ 1.2.x means >=1.2.0 <1.3.0 (0.033708ms)
+    ✔ 10.x and 1.10.x use numeric bounds (0.026708ms)
+    ✔ * matches any version (0.047417ms)
+  ✔ x-ranges (0.261584ms)
+  ▶ AND (space separated)
+    ✔ requires all comparators to match (0.050708ms)
+    ✔ tolerates extra whitespace (0.020084ms)
+    ✔ can combine different comparator kinds (0.04525ms)
+    ✔ contradictory comparators match nothing (0.018958ms)
+  ✔ AND (space separated) (0.188375ms)
+  ▶ OR (||)
+    ✔ matches if any alternative matches (0.0395ms)
+    ✔ combines with AND (0.318666ms)
+    ✔ works without spaces around || (0.040375ms)
+  ✔ OR (||) (0.456541ms)
+  ▶ prereleases
+    ✔ satisfy an exact comparator (0.045583ms)
+    ✔ do not satisfy a different exact prerelease (0.020541ms)
+    ✔ do not satisfy non-exact comparators even when in bounds (0.033375ms)
+    ✔ release versions still satisfy caret ranges with a prerelease base (0.021834ms)
+  ✔ prereleases (0.17925ms)
+  ▶ invalid input
+    ✔ returns false for an invalid version (0.034959ms)
+    ✔ throws on an invalid range (0.064417ms)
+    ✔ throws on an invalid range even when the version is invalid (0.019875ms)
+  ✔ invalid input (0.151042ms)
+✔ satisfies (2.4495ms)
+ℹ tests 57
+ℹ suites 12
+ℹ pass 57
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 56.661416

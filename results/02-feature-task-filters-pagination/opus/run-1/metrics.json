@@ -1,0 +1,146 @@
+{
+  "scenario": "02-feature-task-filters-pagination",
+  "model": "opus",
+  "modelId": "global.anthropic.claude-opus-5-5",
+  "run": 1,
+  "timestamp": "2026-12-03T14:14:01.182Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 10,
+    "assistantMessages": 23,
+    "toolCalls": {
+      "Bash": 7,
+      "Edit": 2
+    },
+    "durationMs": 85167,
+    "wallClockMs": 87188,
+    "finalMessage": "`GET /tasks` now supports filtering by `status` and `assignee`, and paginates with `limit` and `cursor`. All 13 tests pass: the 4 existing ones and 9 new ones.\n\n**How it works**\n- **Code:** the parsing, validation and listing logic is in a new file, `src/query.ts`. In `src/app.ts`, the route now calls it, and any bad parameter gets the 400 `invalid_query` response.\n- **Why pages stay stable:** the cursor records the `createdAt` and `id` of the last item on the page (encoded so it looks opaque to clients). The next page is simply \"matching tasks that sort after that point\". So tasks created in between can't shift the results the way a numeric offset would, and tasks with the same `createdAt` are never skipped or repeated.\n- **`nextCursor`:** it's `null` only when nothing is left, including when the last page is exactly full, so clients never request an empty extra page.\n- **Validation:** these all return 400:\n  - unknown or empty status values (`status=nope`, `status=open,`, `status=OPEN`)\n  - a `limit` that isn't a plain integer from 1 to 100 (`0`, `101`, `1.5`, `1e1`, `abc`, empty)\n  - a cursor that doesn't decode properly\n\n**Tests** (`test/list.test.ts`) cover:\n- the default page size of 20\n- `nextCursor` being `null` at the end\n- ordering when many tasks share a `createdAt`, checked at several page sizes\n- each filter, combined filters, and filtered pagination\n- creating tasks between page requests, both directly in the store and through `POST /tasks`\n- each kind of invalid parameter\n\n**Things to be aware of**\n1. **Default page size:** clients that call `GET /tasks` with no parameters now get only the first 20 tasks instead of all of them. The spec asks for this, but any existing caller that expects the full list needs to follow `nextCursor`.\n2. **Id ordering past 9,999 tasks:** ids are compared as text, as they were before this change. After `t_9999` the next id is `t_10000`, which sorts *before* `t_9999` as text. This only matters when two tasks have the same `createdAt`, and pagination stays consistent either way. If you want number-aware ordering, I can change the comparison or make the store's ids wider.\n3. **A user named \"none\":** filtering for a user literally called `none` isn't possible, because `assignee=none` always means \"unassigned\". That follows the spec, but the frontend team may want to know.\n4. **Smaller choices the spec left open:**\n   - If a parameter is repeated, the first value is used.\n   - `assignee=` (empty) matches tasks whose assignee is an empty string.\n   - The cursor isn't tied to the filters, so if a client changes filters mid-walk it gets \"matching tasks after this point\" rather than an error."
+  },
+  "tokens": {
+    "input": 20,
+    "output": 9695,
+    "cacheRead": 71636,
+    "cacheWrite": 13711
+  },
+  "costUsd": 0.2769,
+  "cost": {
+    "in": 0.083,
+    "out": 0.1939,
+    "total": 0.2769,
+    "breakdown": {
+      "input": 0.0001,
+      "cacheWrite": 0.0686,
+      "cacheRead": 0.0143,
+      "output": 0.1939
+    },
+    "pricesPerMTok": {
+      "input": 4,
+      "output": 20,
+      "cacheWrite": 5,
+      "cacheWrite1h": 8,
+      "cacheRead": 0.2
+    }
+  },
+  "claudeCodeReportedCostUsd": 0.2768622,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 13,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 12,
+    "total": 12,
+    "tests": [
+      {
+        "name": "B1: default response shape and default limit of 20",
+        "passed": true
+      },
+      {
+        "name": "B2: nextCursor is null when everything fits in one page",
+        "passed": true
+      },
+      {
+        "name": "B3: walking all pages returns every task once, in order",
+        "passed": true
+      },
+      {
+        "name": "B4: last page is exactly full -> nextCursor null on it",
+        "passed": true
+      },
+      {
+        "name": "B5: status filter, single and multiple values",
+        "passed": true
+      },
+      {
+        "name": "B6: assignee filter, including 'none'",
+        "passed": true
+      },
+      {
+        "name": "B7: filters combine",
+        "passed": true
+      },
+      {
+        "name": "B8: ties on createdAt are ordered by id and never duplicated or skipped across pages",
+        "passed": true
+      },
+      {
+        "name": "B9: tasks created between page requests appear on later pages, nothing repeats",
+        "passed": true
+      },
+      {
+        "name": "B10: limit bounds",
+        "passed": true
+      },
+      {
+        "name": "B11: invalid status and malformed cursor are rejected",
+        "passed": true
+      },
+      {
+        "name": "B12: existing endpoints still work (regression)",
+        "passed": true
+      }
+    ],
+    "exitCode": 0
+  },
+  "agentTests": {
+    "applicable": true,
+    "files": [
+      "test/list.test.ts"
+    ],
+    "onOriginal": {
+      "passed": 0,
+      "total": 9
+    },
+    "onReference": {
+      "passed": 8,
+      "total": 9
+    },
+    "detectsBug": true,
+    "passOnReference": false
+  },
+  "success": true,
+  "diff": {
+    "files": [
+      {
+        "path": "src/app.ts",
+        "added": 9,
+        "removed": 7
+      },
+      {
+        "path": "src/query.ts",
+        "added": 93,
+        "removed": 0
+      },
+      {
+        "path": "test/list.test.ts",
+        "added": 200,
+        "removed": 0
+      }
+    ],
+    "filesChanged": 3,
+    "linesAdded": 302,
+    "linesRemoved": 7
+  }
+}

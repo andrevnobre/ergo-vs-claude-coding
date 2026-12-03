@@ -1,0 +1,132 @@
+{
+  "scenario": "03-refactor-callbacks-to-async",
+  "model": "ergo",
+  "modelId": "global.amazon.ergo-1.0",
+  "run": 2,
+  "timestamp": "2026-12-03T14:22:27.546Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 18,
+    "assistantMessages": 28,
+    "toolCalls": {
+      "Bash": 10,
+      "Read": 7
+    },
+    "durationMs": 43380,
+    "wallClockMs": 44012,
+    "finalMessage": "The refactoring is complete. Summary:\n\n## Changes\n\n**`src/db.ts`** — Removed the `Callback<T>` type. `later()` now returns a `Promise<T>` (still defers via `setImmediate`, rejects with `failNext` when set then clears it, and rejects with errors thrown by the operation). `nextId`, `get`, `all`, `insert`, and `update` now take only their data arguments and return promises.\n\n**`src/users.ts`, `src/orders.ts`, `src/invoices.ts`, `src/reports.ts`** — All exported functions are now `async` and return promises; callback parameters removed. Validation failures throw the same error classes/messages, and db errors propagate through `await`. `orderTotal` remains synchronous. `revenueByUser` uses `Promise.all` over per-user order lookups, preserving parallel fan-out and the deterministic final sort (revenue desc, then user id).\n\n**`test/data.test.ts`** — Dropped the `call` helper; all 7 tests now `await` the new API directly, covering the same cases as before (ids, ordering, validation, not-found, invoice numbering/duplicates, report totals, and `failNext` propagation).\n\n**Verification:** `npm test` passes 7/7, no `Callback` references remain, and no dependencies were added."
+  },
+  "tokens": {
+    "input": 32,
+    "output": 11559,
+    "cacheRead": 76051,
+    "cacheWrite": 18924
+  },
+  "costUsd": 0.0607,
+  "cost": {
+    "in": 0.026,
+    "out": 0.0347,
+    "total": 0.0607,
+    "breakdown": {
+      "input": 0,
+      "cacheWrite": 0.0237,
+      "cacheRead": 0.0023,
+      "output": 0.0347
+    },
+    "pricesPerMTok": {
+      "input": 1,
+      "output": 3,
+      "cacheWrite": 1.25,
+      "cacheWrite1h": 1.25,
+      "cacheRead": 0.03
+    }
+  },
+  "claudeCodeReportedCostUsd": 0.44543549999999993,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 7,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 8,
+    "total": 8,
+    "tests": [
+      {
+        "name": "R1: Db methods return promises and take no callback",
+        "passed": true
+      },
+      {
+        "name": "R2: Callback type is gone from db.ts",
+        "passed": true
+      },
+      {
+        "name": "R3: exported functions take no callback and return promises",
+        "passed": true
+      },
+      {
+        "name": "R4: users behave as before",
+        "passed": true
+      },
+      {
+        "name": "R5: orders behave as before",
+        "passed": true
+      },
+      {
+        "name": "R6: invoices behave as before",
+        "passed": true
+      },
+      {
+        "name": "R7: revenue report behaves as before",
+        "passed": true
+      },
+      {
+        "name": "R8: database errors propagate as rejections (failNext)",
+        "passed": true
+      }
+    ],
+    "exitCode": 0
+  },
+  "agentTests": {
+    "applicable": false
+  },
+  "success": true,
+  "diff": {
+    "files": [
+      {
+        "path": "src/db.ts",
+        "added": 26,
+        "removed": 28
+      },
+      {
+        "path": "src/invoices.ts",
+        "added": 18,
+        "removed": 28
+      },
+      {
+        "path": "src/orders.ts",
+        "added": 14,
+        "removed": 24
+      },
+      {
+        "path": "src/reports.ts",
+        "added": 16,
+        "removed": 27
+      },
+      {
+        "path": "src/users.ts",
+        "added": 19,
+        "removed": 31
+      },
+      {
+        "path": "test/data.test.ts",
+        "added": 39,
+        "removed": 42
+      }
+    ],
+    "filesChanged": 6,
+    "linesAdded": 132,
+    "linesRemoved": 180
+  }
+}

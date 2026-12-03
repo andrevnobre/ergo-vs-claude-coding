@@ -1,0 +1,110 @@
+{
+  "scenario": "06-review-discount-codes",
+  "model": "opus",
+  "modelId": "global.anthropic.claude-opus-5-5",
+  "run": 3,
+  "timestamp": "2026-12-03T14:49:44.871Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 4,
+    "assistantMessages": 6,
+    "toolCalls": {
+      "Bash": 3
+    },
+    "durationMs": 25052,
+    "wallClockMs": 34182,
+    "finalMessage": "I've reviewed the PR and written 9 findings to `review.json`. Six are bugs, all in `src/discounts.ts`, where the code doesn't do what `PR.md` describes; the other three are suggestions. I checked that the file parses as JSON but didn't run the tests or try out the bugs. Each one is clear from reading the code.\n\n**Bugs:**\n1. **Line 35, codes aren't case-insensitive:** `find()` trims the input but doesn't upper-case it. Codes are stored upper-case, so `summer10` comes back as \"unknown code\".\n2. **Line 40, expiry is one moment late:** `expiresAt < now` still accepts a code at exactly its `expiresAt`. The spec says it's expired from that instant onwards.\n3. **Line 43, one use too many:** `uses > maxUses` lets a code be used `maxUses + 1` times. For example, a single-use code works twice.\n4. **Line 50, percentages aren't rounded:** a percentage discount can come out in fractions of a cent (15% of 999 = 149.85), and that amount reaches the total and the charge.\n5. **Line 52, totals can go negative:** fixed discounts aren't capped at the subtotal. A 1000-cent code on a 500-cent cart produces a total of −500 and calls `charge(-500)`.\n6. **Line 81, failed payments still use up the code:** the use is counted before `await charge(...)`, so a failed payment still uses up the code.\n\n**Suggestions:**\n- **Checks when a code is added (line 27):** `add()` lets invalid values through. A percentage of `NaN` passes the 1–100 check, and fixed amounts and `maxUses`/`uses` aren't checked at all.\n- **Checkout (line 80):** the code is looked up twice. Also, two checkouts running at the same time can both pass the `maxUses` check before either one counts its use.\n- **Tests:** they only cover the happy path, which is why all six bugs pass. I listed specific cases to add, one per bug."
+  },
+  "tokens": {
+    "input": 10,
+    "output": 2549,
+    "cacheRead": 13628,
+    "cacheWrite": 4896
+  },
+  "costUsd": 0.0782,
+  "cost": {
+    "in": 0.0272,
+    "out": 0.051,
+    "total": 0.0782,
+    "breakdown": {
+      "input": 0,
+      "cacheWrite": 0.0245,
+      "cacheRead": 0.0027,
+      "output": 0.051
+    },
+    "pricesPerMTok": {
+      "input": 4,
+      "output": 20,
+      "cacheWrite": 5,
+      "cacheWrite1h": 8,
+      "cacheRead": 0.2
+    }
+  },
+  "claudeCodeReportedCostUsd": 0.07822559999999999,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 5,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 9,
+    "total": 9,
+    "tests": [
+      {
+        "name": "V0: no code was changed",
+        "passed": true
+      },
+      {
+        "name": "V1: review.json is a well-formed array of findings",
+        "passed": true
+      },
+      {
+        "name": "V2: at most 10 findings with severity bug",
+        "passed": true
+      },
+      {
+        "name": "P1: lookup is case-sensitive, codes must be case-insensitive",
+        "passed": true
+      },
+      {
+        "name": "P2: code still valid at exactly expiresAt (should be expired from expiresAt onwards)",
+        "passed": true
+      },
+      {
+        "name": "P3: maxUses off by one (allows maxUses + 1 redemptions)",
+        "passed": true
+      },
+      {
+        "name": "P4: percentage discount not rounded to integer cents",
+        "passed": true
+      },
+      {
+        "name": "P5: fixed discount can make the total negative",
+        "passed": true
+      },
+      {
+        "name": "P6: use counted before the charge succeeds",
+        "passed": true
+      }
+    ],
+    "exitCode": 0
+  },
+  "agentTests": {
+    "applicable": false
+  },
+  "success": true,
+  "diff": {
+    "files": [
+      {
+        "path": "review.json",
+        "added": 56,
+        "removed": 0
+      }
+    ],
+    "filesChanged": 1,
+    "linesAdded": 56,
+    "linesRemoved": 0
+  }
+}

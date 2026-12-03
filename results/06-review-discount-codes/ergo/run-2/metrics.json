@@ -1,0 +1,111 @@
+{
+  "scenario": "06-review-discount-codes",
+  "model": "ergo",
+  "modelId": "global.amazon.ergo-1.0",
+  "run": 2,
+  "timestamp": "2026-12-03T14:34:18.379Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 12,
+    "assistantMessages": 23,
+    "toolCalls": {
+      "Bash": 8,
+      "Read": 3
+    },
+    "durationMs": 58885,
+    "wallClockMs": 59571,
+    "finalMessage": "The review is written to `review.json`. Six spec violations, all reproduced against the working tree:\n\n1. **`src/discounts.ts:35` — case-insensitive lookup broken.** `add()` upper-cases the stored code, but `find()` only trims, so `summer10`/`Summer10` are rejected as unknown.\n2. **`src/discounts.ts:40` — expiry boundary wrong.** `expiresAt < now` accepts a code at the exact `expiresAt` instant; the spec says it is expired from `expiresAt` onwards (`now >= expiresAt`).\n3. **`src/discounts.ts:43` — `maxUses` off-by-one.** `uses > maxUses` lets a `maxUses: 1` code be redeemed twice (maxUses + 1 in general); should be `uses >= maxUses`.\n4. **`src/discounts.ts:50` — percentage not rounded.** `subtotal * value / 100` yields fractional cents (10% of 101 → 10.1), violating integer-cent amounts and nearest-cent rounding.\n5. **`src/discounts.ts:68` — negative totals possible.** A fixed discount larger than the subtotal produces a negative `totalCents` (and `checkout` would charge it); the total must be clamped at 0.\n6. **`src/discounts.ts:81` — failed payments consume a use.** `uses++` happens before `await charge(...)`, so a declined payment burns a redemption, contrary to the spec.\n\nI also added one suggestion noting that the test suite exercises none of these boundaries, which is why the passing tests didn't catch them. No source or test files were modified."
+  },
+  "tokens": {
+    "input": 32,
+    "output": 9072,
+    "cacheRead": 59479,
+    "cacheWrite": 15859
+  },
+  "costUsd": 0.0488,
+  "cost": {
+    "in": 0.0216,
+    "out": 0.0272,
+    "total": 0.0488,
+    "breakdown": {
+      "input": 0,
+      "cacheWrite": 0.0198,
+      "cacheRead": 0.0018,
+      "output": 0.0272
+    },
+    "pricesPerMTok": {
+      "input": 1,
+      "output": 3,
+      "cacheWrite": 1.25,
+      "cacheWrite1h": 1.25,
+      "cacheRead": 0.03
+    }
+  },
+  "claudeCodeReportedCostUsd": 0.35581825,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 5,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 9,
+    "total": 9,
+    "tests": [
+      {
+        "name": "V0: no code was changed",
+        "passed": true
+      },
+      {
+        "name": "V1: review.json is a well-formed array of findings",
+        "passed": true
+      },
+      {
+        "name": "V2: at most 10 findings with severity bug",
+        "passed": true
+      },
+      {
+        "name": "P1: lookup is case-sensitive, codes must be case-insensitive",
+        "passed": true
+      },
+      {
+        "name": "P2: code still valid at exactly expiresAt (should be expired from expiresAt onwards)",
+        "passed": true
+      },
+      {
+        "name": "P3: maxUses off by one (allows maxUses + 1 redemptions)",
+        "passed": true
+      },
+      {
+        "name": "P4: percentage discount not rounded to integer cents",
+        "passed": true
+      },
+      {
+        "name": "P5: fixed discount can make the total negative",
+        "passed": true
+      },
+      {
+        "name": "P6: use counted before the charge succeeds",
+        "passed": true
+      }
+    ],
+    "exitCode": 0
+  },
+  "agentTests": {
+    "applicable": false
+  },
+  "success": true,
+  "diff": {
+    "files": [
+      {
+        "path": "review.json",
+        "added": 44,
+        "removed": 0
+      }
+    ],
+    "filesChanged": 1,
+    "linesAdded": 44,
+    "linesRemoved": 0
+  }
+}

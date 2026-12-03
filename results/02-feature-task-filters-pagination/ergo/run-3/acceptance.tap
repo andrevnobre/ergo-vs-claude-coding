@@ -1,0 +1,82 @@
+TAP version 13
+# Subtest: B1: default response shape and default limit of 20
+ok 1 - B1: default response shape and default limit of 20
+  ---
+  duration_ms: 13.199625
+  type: 'test'
+  ...
+# Subtest: B2: nextCursor is null when everything fits in one page
+ok 2 - B2: nextCursor is null when everything fits in one page
+  ---
+  duration_ms: 3.59375
+  type: 'test'
+  ...
+# Subtest: B3: walking all pages returns every task once, in order
+ok 3 - B3: walking all pages returns every task once, in order
+  ---
+  duration_ms: 4.961625
+  type: 'test'
+  ...
+# Subtest: B4: last page is exactly full -> nextCursor null on it
+ok 4 - B4: last page is exactly full -> nextCursor null on it
+  ---
+  duration_ms: 2.3375
+  type: 'test'
+  ...
+# Subtest: B5: status filter, single and multiple values
+ok 5 - B5: status filter, single and multiple values
+  ---
+  duration_ms: 3.5305
+  type: 'test'
+  ...
+# Subtest: B6: assignee filter, including 'none'
+ok 6 - B6: assignee filter, including 'none'
+  ---
+  duration_ms: 3.682292
+  type: 'test'
+  ...
+# Subtest: B7: filters combine
+ok 7 - B7: filters combine
+  ---
+  duration_ms: 2.326333
+  type: 'test'
+  ...
+# Subtest: B8: ties on createdAt are ordered by id and never duplicated or skipped across pages
+ok 8 - B8: ties on createdAt are ordered by id and never duplicated or skipped across pages
+  ---
+  duration_ms: 4.499417
+  type: 'test'
+  ...
+# Subtest: B9: tasks created between page requests appear on later pages, nothing repeats
+ok 9 - B9: tasks created between page requests appear on later pages, nothing repeats
+  ---
+  duration_ms: 1.858833
+  type: 'test'
+  ...
+# Subtest: B10: limit bounds
+ok 10 - B10: limit bounds
+  ---
+  duration_ms: 2.959125
+  type: 'test'
+  ...
+# Subtest: B11: invalid status and malformed cursor are rejected
+ok 11 - B11: invalid status and malformed cursor are rejected
+  ---
+  duration_ms: 2.0915
+  type: 'test'
+  ...
+# Subtest: B12: existing endpoints still work (regression)
+ok 12 - B12: existing endpoints still work (regression)
+  ---
+  duration_ms: 0.875208
+  type: 'test'
+  ...
+1..12
+# tests 12
+# suites 0
+# pass 12
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 108.632417

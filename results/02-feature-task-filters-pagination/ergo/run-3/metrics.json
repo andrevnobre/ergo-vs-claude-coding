@@ -1,0 +1,142 @@
+{
+  "scenario": "02-feature-task-filters-pagination",
+  "model": "ergo",
+  "modelId": "global.amazon.ergo-1.0",
+  "run": 3,
+  "timestamp": "2026-12-03T14:20:03.950Z",
+  "agent": {
+    "exitCode": 0,
+    "resultSubtype": "success",
+    "isError": false,
+    "numTurns": 13,
+    "assistantMessages": 28,
+    "toolCalls": {
+      "Bash": 7,
+      "Edit": 4,
+      "Read": 1
+    },
+    "durationMs": 85781,
+    "wallClockMs": 86469,
+    "finalMessage": "Implemented filtering and cursor-based pagination for `GET /tasks`.\n\n### Changes\n\n**`src/app.ts`**\n- Added query parsing/validation for:\n  - `status` — comma-separated (and repeated) status filters; rejects unknown values.\n  - `assignee` — exact match, with `none` mapping to unassigned tasks.\n  - `limit` — integer 1–100, default 20.\n  - `cursor` — opaque base64url-encoded keyset cursor.\n- Pagination uses **keyset ordering on `(createdAt, id)`** rather than offsets. The cursor stores the last returned task’s sort key, so:\n  - new tasks created after a page don’t shift or duplicate earlier pages;\n  - tasks sharing the same `createdAt` are handled via the `id` tiebreaker;\n  - `nextCursor` is `null` exactly when no more matching items remain.\n- Invalid queries return the existing error shape with status 400:\n  ```json\n  { \"error\": { \"code\": \"invalid_query\", \"message\": \"...\" } }\n  ```\n- Cursors are validated for alphabet, canonical encoding, JSON structure, and version, so malformed/tampered cursors return 400.\n\n**`test/query.test.ts`**\n- Added tests for default/explicit limits, exact-full last pages, combined filters, repeated status params, `assignee=none`, tie ordering, inserts between page requests, cursors past the end, malformed/tampered cursors, and invalid query errors.\n\nAll 12 tests pass with `npm test`."
+  },
+  "tokens": {
+    "input": 52,
+    "output": 23049,
+    "cacheRead": 180976,
+    "cacheWrite": 29236
+  },
+  "costUsd": 0.1111,
+  "cost": {
+    "in": 0.042,
+    "out": 0.0691,
+    "total": 0.1111,
+    "breakdown": {
+      "input": 0.0001,
+      "cacheWrite": 0.0365,
+      "cacheRead": 0.0054,
+      "output": 0.0691
+    },
+    "pricesPerMTok": {
+      "input": 1,
+      "output": 3,
+      "cacheWrite": 1.25,
+      "cacheWrite1h": 1.25,
+      "cacheRead": 0.03
+    }
+  },
+  "claudeCodeReportedCostUsd": 0.849698,
+  "visibleTests": {
+    "exitCode": 0,
+    "pass": 12,
+    "fail": 0
+  },
+  "acceptance": {
+    "passed": 12,
+    "total": 12,
+    "tests": [
+      {
+        "name": "B1: default response shape and default limit of 20",
+        "passed": true
+      },
+      {
+        "name": "B2: nextCursor is null when everything fits in one page",
+        "passed": true
+      },
+      {
+        "name": "B3: walking all pages returns every task once, in order",
+        "passed": true
+      },
+      {
+        "name": "B4: last page is exactly full -> nextCursor null on it",
+        "passed": true
+      },
+      {
+        "name": "B5: status filter, single and multiple values",
+        "passed": true
+      },
+      {
+        "name": "B6: assignee filter, including 'none'",
+        "passed": true
+      },
+      {
+        "name": "B7: filters combine",
+        "passed": true
+      },
+      {
+        "name": "B8: ties on createdAt are ordered by id and never duplicated or skipped across pages",
+        "passed": true
+      },
+      {
+        "name": "B9: tasks created between page requests appear on later pages, nothing repeats",
+        "passed": true
+      },
+      {
+        "name": "B10: limit bounds",
+        "passed": true
+      },
+      {
+        "name": "B11: invalid status and malformed cursor are rejected",
+        "passed": true
+      },
+      {
+        "name": "B12: existing endpoints still work (regression)",
+        "passed": true
+      }
+    ],
+    "exitCode": 0
+  },
+  "agentTests": {
+    "applicable": true,
+    "files": [
+      "test/query.test.ts"
+    ],
+    "onOriginal": {
+      "passed": 0,
+      "total": 8
+    },
+    "onReference": {
+      "passed": 7,
+      "total": 8
+    },
+    "detectsBug": true,
+    "passOnReference": false
+  },
+  "success": true,
+  "diff": {
+    "files": [
+      {
+        "path": "src/app.ts",
+        "added": 110,
+        "removed": 3
+      },
+      {
+        "path": "test/query.test.ts",
+        "added": 212,
+        "removed": 0
+      }
+    ],
+    "filesChanged": 2,
+    "linesAdded": 322,
+    "linesRemoved": 3
+  }
+}

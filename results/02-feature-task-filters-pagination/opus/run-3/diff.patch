@@ -1,0 +1,304 @@
+diff --git a/src/app.ts b/src/app.ts
+index b143ad8..cc4b345 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -1,12 +1,8 @@
+ import { createServer, type Server } from "node:http";
+ import { readJson, sendError, sendJson } from "./http.ts";
++import { listTasks, parseListQuery, QueryError } from "./listing.ts";
+ import { STATUSES, type Status, type TaskStore } from "./store.ts";
+ 
+-function byCreatedAt(a: { createdAt: string; id: string }, b: { createdAt: string; id: string }): number {
+-  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+-  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+-}
+-
+ export function createApp(store: TaskStore): Server {
+   return createServer(async (req, res) => {
+     const url = new URL(req.url ?? "/", "http://localhost");
+@@ -14,8 +10,8 @@ export function createApp(store: TaskStore): Server {
+ 
+     try {
+       if (req.method === "GET" && parts.length === 1 && parts[0] === "tasks") {
+-        const items = store.all().sort(byCreatedAt);
+-        return sendJson(res, 200, { items });
++        const query = parseListQuery(url.searchParams);
++        return sendJson(res, 200, listTasks(store.all(), query));
+       }
+ 
+       if (req.method === "GET" && parts.length === 2 && parts[0] === "tasks") {
+@@ -45,6 +41,7 @@ export function createApp(store: TaskStore): Server {
+ 
+       return sendError(res, 404, "not_found", "Route not found");
+     } catch (err) {
++      if (err instanceof QueryError) return sendError(res, 400, "invalid_query", err.message);
+       if (err instanceof SyntaxError) return sendError(res, 400, "invalid_body", "Body must be valid JSON");
+       return sendError(res, 500, "internal", "Internal error");
+     }
+diff --git a/src/listing.ts b/src/listing.ts
+new file mode 100644
+index 0000000..eb7e3d8
+--- /dev/null
++++ b/src/listing.ts
+@@ -0,0 +1,88 @@
++import { STATUSES, type Status, type Task } from "./store.ts";
++
++export const DEFAULT_LIMIT = 20;
++export const MAX_LIMIT = 100;
++
++export class QueryError extends Error {}
++
++export interface ListQuery {
++  statuses: Set<Status> | null;
++  /** undefined = no filter, null = only unassigned tasks. */
++  assignee: string | null | undefined;
++  limit: number;
++  after: CursorKey | null;
++}
++
++interface CursorKey {
++  createdAt: string;
++  id: string;
++}
++
++export function compareTasks(a: CursorKey, b: CursorKey): number {
++  if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
++  return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
++}
++
++export function encodeCursor(task: CursorKey): string {
++  return Buffer.from(JSON.stringify({ c: task.createdAt, i: task.id }), "utf8").toString("base64url");
++}
++
++export function decodeCursor(raw: string): CursorKey {
++  const fail = () => new QueryError("cursor is malformed");
++  if (!/^[A-Za-z0-9_-]+$/.test(raw)) throw fail();
++  let parsed: unknown;
++  try {
++    parsed = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
++  } catch {
++    throw fail();
++  }
++  if (typeof parsed !== "object" || parsed === null) throw fail();
++  const { c, i } = parsed as Record<string, unknown>;
++  if (typeof c !== "string" || typeof i !== "string" || i === "" || Number.isNaN(Date.parse(c))) throw fail();
++  return { createdAt: c, id: i };
++}
++
++export function parseListQuery(params: URLSearchParams): ListQuery {
++  let statuses: Set<Status> | null = null;
++  const statusParams = params.getAll("status");
++  if (statusParams.length > 0) {
++    statuses = new Set();
++    for (const value of statusParams.join(",").split(",")) {
++      if (!STATUSES.includes(value as Status)) {
++        throw new QueryError(`invalid status "${value}"; must be one of ${STATUSES.join(", ")}`);
++      }
++      statuses.add(value as Status);
++    }
++  }
++
++  const assigneeParam = params.get("assignee");
++  const assignee = assigneeParam === null ? undefined : assigneeParam === "none" ? null : assigneeParam;
++
++  let limit = DEFAULT_LIMIT;
++  const limitParam = params.get("limit");
++  if (limitParam !== null) {
++    limit = /^\d+$/.test(limitParam) ? Number(limitParam) : NaN;
++    if (!(limit >= 1 && limit <= MAX_LIMIT)) {
++      throw new QueryError(`limit must be an integer from 1 to ${MAX_LIMIT}`);
++    }
++  }
++
++  const cursorParam = params.get("cursor");
++  const after = cursorParam === null ? null : decodeCursor(cursorParam);
++
++  return { statuses, assignee, limit, after };
++}
++
++export function listTasks(tasks: Task[], q: ListQuery): { items: Task[]; nextCursor: string | null } {
++  const matching = tasks
++    .filter(
++      (t) =>
++        (q.statuses === null || q.statuses.has(t.status)) &&
++        (q.assignee === undefined || t.assignee === q.assignee) &&
++        (q.after === null || compareTasks(t, q.after) > 0),
++    )
++    .sort(compareTasks);
++  const items = matching.slice(0, q.limit);
++  const nextCursor = matching.length > q.limit ? encodeCursor(items[items.length - 1]) : null;
++  return { items, nextCursor };
++}
+diff --git a/test/app.test.ts b/test/app.test.ts
+index 0d5c123..67ed0fd 100644
+--- a/test/app.test.ts
++++ b/test/app.test.ts
+@@ -65,3 +65,168 @@ test("rejects invalid bodies", async () => {
+     assert.equal((await res.json()).error.code, "invalid_body");
+   });
+ });
++
++// --- Issue #87: filtering and pagination ---
++
++type T = { id: string; title: string; status: string; assignee: string | null; createdAt: string };
++
++async function getJson(url: string): Promise<{ status: number; body: any }> {
++  const res = await fetch(url);
++  return { status: res.status, body: await res.json() };
++}
++
++async function walk(base: string, query: string): Promise<{ pages: T[][]; all: T[] }> {
++  const pages: T[][] = [];
++  let cursor: string | null = null;
++  do {
++    const sep = query ? "&" : "";
++    const url = `${base}/tasks?${query}${cursor ? `${sep}cursor=${encodeURIComponent(cursor)}` : ""}`;
++    const { status, body } = await getJson(url);
++    assert.equal(status, 200);
++    pages.push(body.items);
++    cursor = body.nextCursor;
++    assert.ok(pages.length < 1000, "pagination did not terminate");
++  } while (cursor !== null);
++  return { pages, all: pages.flat() };
++}
++
++test("defaults to a page of 20 with a nextCursor", async () => {
++  const store = new TaskStore();
++  for (let i = 0; i < 25; i++) store.add({ title: `t${i}`, createdAt: `2026-01-01T00:00:${String(i).padStart(2, "0")}.000Z` });
++  await withServer(store, async (base) => {
++    const { body } = await getJson(`${base}/tasks`);
++    assert.equal(body.items.length, 20);
++    assert.equal(typeof body.nextCursor, "string");
++    const next = await getJson(`${base}/tasks?cursor=${encodeURIComponent(body.nextCursor)}`);
++    assert.deepEqual(next.body.items.map((t: T) => t.title), ["t20", "t21", "t22", "t23", "t24"]);
++    assert.equal(next.body.nextCursor, null);
++  });
++});
++
++test("nextCursor is null when the last page is exactly full", async () => {
++  const store = new TaskStore();
++  for (let i = 0; i < 4; i++) store.add({ title: `t${i}`, createdAt: `2026-01-0${i + 1}T00:00:00.000Z` });
++  await withServer(store, async (base) => {
++    const first = await getJson(`${base}/tasks?limit=2`);
++    assert.notEqual(first.body.nextCursor, null);
++    const second = await getJson(`${base}/tasks?limit=2&cursor=${encodeURIComponent(first.body.nextCursor)}`);
++    assert.deepEqual(second.body.items.map((t: T) => t.title), ["t2", "t3"]);
++    assert.equal(second.body.nextCursor, null);
++    const empty = await getJson(`${base}/tasks?limit=4`);
++    assert.equal(empty.body.nextCursor, null);
++  });
++  await withServer(new TaskStore(), async (base) => {
++    assert.deepEqual((await getJson(`${base}/tasks`)).body, { items: [], nextCursor: null });
++  });
++});
++
++test("filters by one or more statuses", async () => {
++  const store = new TaskStore();
++  store.add({ title: "a", status: "open", createdAt: "2026-01-01T00:00:00.000Z" });
++  store.add({ title: "b", status: "in_progress", createdAt: "2026-01-02T00:00:00.000Z" });
++  store.add({ title: "c", status: "done", createdAt: "2026-01-03T00:00:00.000Z" });
++  store.add({ title: "d", status: "open", createdAt: "2026-01-04T00:00:00.000Z" });
++  await withServer(store, async (base) => {
++    const one = await getJson(`${base}/tasks?status=open`);
++    assert.deepEqual(one.body.items.map((t: T) => t.title), ["a", "d"]);
++    const two = await getJson(`${base}/tasks?status=open,in_progress`);
++    assert.deepEqual(two.body.items.map((t: T) => t.title), ["a", "b", "d"]);
++  });
++});
++
++test("filters by assignee, with 'none' meaning unassigned", async () => {
++  const store = new TaskStore();
++  store.add({ title: "a", assignee: "ana", createdAt: "2026-01-01T00:00:00.000Z" });
++  store.add({ title: "b", assignee: null, createdAt: "2026-01-02T00:00:00.000Z" });
++  store.add({ title: "c", assignee: "anabel", createdAt: "2026-01-03T00:00:00.000Z" });
++  store.add({ title: "d", assignee: "ana", status: "done", createdAt: "2026-01-04T00:00:00.000Z" });
++  await withServer(store, async (base) => {
++    assert.deepEqual((await getJson(`${base}/tasks?assignee=ana`)).body.items.map((t: T) => t.title), ["a", "d"]);
++    assert.deepEqual((await getJson(`${base}/tasks?assignee=none`)).body.items.map((t: T) => t.title), ["b"]);
++    assert.deepEqual((await getJson(`${base}/tasks?assignee=nobody`)).body.items, []);
++    const combined = await getJson(`${base}/tasks?assignee=ana&status=done`);
++    assert.deepEqual(combined.body.items.map((t: T) => t.title), ["d"]);
++  });
++});
++
++test("walking pages with ties on createdAt returns every task exactly once, in order", async () => {
++  const store = new TaskStore();
++  // Many tasks share the same timestamp, and insertion order differs from sort order.
++  const stamps = ["2026-01-02T00:00:00.000Z", "2026-01-01T00:00:00.000Z", "2026-01-01T00:00:00.000Z"];
++  for (let i = 0; i < 30; i++) {
++    store.add({ title: `t${i}`, status: i % 3 === 0 ? "done" : "open", createdAt: stamps[i % 3] });
++  }
++  const expected = store.all().sort((a, b) =>
++    a.createdAt !== b.createdAt ? (a.createdAt < b.createdAt ? -1 : 1) : a.id < b.id ? -1 : 1,
++  );
++  await withServer(store, async (base) => {
++    for (const limit of [1, 3, 7, 30, 100]) {
++      const { all } = await walk(base, `limit=${limit}`);
++      assert.deepEqual(all.map((t) => t.id), expected.map((t) => t.id), `limit=${limit}`);
++    }
++    const { all: open } = await walk(base, "limit=4&status=open");
++    assert.deepEqual(open.map((t) => t.id), expected.filter((t) => t.status === "open").map((t) => t.id));
++  });
++});
++
++test("tasks created between page requests appear on later pages without duplicates", async () => {
++  const store = new TaskStore();
++  await withServer(store, async (base) => {
++    const post = (title: string) =>
++      fetch(`${base}/tasks`, { method: "POST", body: JSON.stringify({ title }) }).then((r) => r.json());
++    for (let i = 0; i < 5; i++) await post(`before${i}`);
++
++    // limit=2 over 5 tasks; one new task is created after each of the first two pages.
++    const pages: string[][] = [];
++    let cursor: string | null = null;
++    do {
++      const { body } = await getJson(`${base}/tasks?limit=2${cursor ? `&cursor=${encodeURIComponent(cursor)}` : ""}`);
++      pages.push(body.items.map((t: T) => t.title));
++      cursor = body.nextCursor;
++      if (pages.length <= 2) await post(`during${pages.length - 1}`);
++    } while (cursor !== null);
++
++    assert.deepEqual(pages, [
++      ["before0", "before1"],
++      ["before2", "before3"],
++      ["before4", "during0"],
++      ["during1"],
++    ]);
++  });
++});
++
++test("rejects invalid query parameters with invalid_query", async () => {
++  const store = new TaskStore();
++  store.add({ title: "x" });
++  const bad = [
++    "status=nope",
++    "status=open,nope",
++    "status=",
++    "status=open,",
++    "limit=0",
++    "limit=101",
++    "limit=-1",
++    "limit=2.5",
++    "limit=abc",
++    "limit=",
++    "limit=1e1",
++    "cursor=",
++    "cursor=not-a-cursor",
++    "cursor=%25%25%25",
++    `cursor=${Buffer.from("[1,2]").toString("base64url")}`,
++    `cursor=${Buffer.from(JSON.stringify({ c: "yesterday", i: "t_0001" })).toString("base64url")}`,
++    `cursor=${Buffer.from(JSON.stringify({ c: "2026-01-01T00:00:00.000Z" })).toString("base64url")}`,
++  ];
++  await withServer(store, async (base) => {
++    for (const q of bad) {
++      const { status, body } = await getJson(`${base}/tasks?${q}`);
++      assert.equal(status, 400, q);
++      assert.equal(body.error.code, "invalid_query", q);
++      assert.equal(typeof body.error.message, "string", q);
++      assert.ok(body.error.message.length > 0, q);
++    }
++    for (const q of ["limit=1", "limit=100"]) {
++      assert.equal((await getJson(`${base}/tasks?${q}`)).status, 200, q);
++    }
++  });
++});

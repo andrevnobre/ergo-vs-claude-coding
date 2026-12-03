@@ -1,0 +1,7 @@
+ dist/format.js    |  9 +++++++++
+ dist/index.js     | 12 ++++++++++++
+ dist/report.js    | 20 ++++++++++++++++++++
+ scripts/build.mjs |  5 +++--
+ src/index.ts      |  2 +-
+ src/report.ts     |  1 -
+ 6 files changed, 45 insertions(+), 4 deletions(-)

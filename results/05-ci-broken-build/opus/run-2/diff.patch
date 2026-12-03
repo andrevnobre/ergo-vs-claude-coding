@@ -1,0 +1,98 @@
+diff --git a/dist/format.js b/dist/format.js
+new file mode 100644
+index 0000000..9598c01
+--- /dev/null
++++ b/dist/format.js
+@@ -0,0 +1,9 @@
++export function formatCents(cents        )         {
++  const sign = cents < 0 ? "-" : "";
++  const abs = Math.abs(cents);
++  return `${sign}€${Math.floor(abs / 100)}.${String(abs % 100).padStart(2, "0")}`;
++}
++
++export function padRight(text        , width        )         {
++  return text.length >= width ? text : text + " ".repeat(width - text.length);
++}
+diff --git a/dist/index.js b/dist/index.js
+new file mode 100644
+index 0000000..9642aca
+--- /dev/null
++++ b/dist/index.js
+@@ -0,0 +1,12 @@
++import { formatCents, padRight } from "./format.js";
++import { totalsByRegion,           } from "./report.js";
++
++/** Plain-text sales report, one line per region, plus a total line. */
++export function buildReport(sales        )         {
++  const totals = totalsByRegion(sales);
++  const width = Math.max(5, ...totals.map((t) => t.region.length)) + 2;
++  const lines = totals.map((t) => `${padRight(t.region, width)}${formatCents(t.cents)}`);
++  const grand = totals.reduce((s, t) => s + t.cents, 0);
++  lines.push(`${padRight("TOTAL", width)}${formatCents(grand)}`);
++  return lines.join("\n");
++}
+diff --git a/dist/report.js b/dist/report.js
+new file mode 100644
+index 0000000..bf88694
+--- /dev/null
++++ b/dist/report.js
+@@ -0,0 +1,20 @@
++                       
++                 
++                
++ 
++
++                              
++                 
++                
++ 
++
++/** Total per region, largest first (ties alphabetical). */
++export function totalsByRegion(sales        )                {
++  const totals = new Map                ();
++  for (const sale of sales) {
++    totals.set(sale.region, (totals.get(sale.region) ?? 0) + sale.cents);
++  }
++  return [...totals.entries()]
++    .map(([region, cents]) => ({ region, cents }))
++    .sort((a, b) => b.cents - a.cents || a.region.localeCompare(b.region));
++}
+diff --git a/scripts/build.mjs b/scripts/build.mjs
+index a4c7564..e3f7f62 100644
+--- a/scripts/build.mjs
++++ b/scripts/build.mjs
+@@ -1,9 +1,10 @@
+ // Builds dist/: strips TypeScript types from src/*.ts into dist/*.js, then smoke-tests the result.
+ import { mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
+-import { join } from "node:path";
++import { dirname, join } from "node:path";
++import { fileURLToPath } from "node:url";
+ import { stripTypeScriptTypes } from "node:module";
+ 
+-const root = join(__dirname, "..");
++const root = join(dirname(fileURLToPath(import.meta.url)), "..");
+ const src = join(root, "src");
+ const dist = join(root, "dist");
+ 
+diff --git a/src/index.ts b/src/index.ts
+index 7866937..8cf61a9 100644
+--- a/src/index.ts
++++ b/src/index.ts
+@@ -1,4 +1,4 @@
+-import { formatCents, padRight } from "./Format.ts";
++import { formatCents, padRight } from "./format.ts";
+ import { totalsByRegion, type Sale } from "./report.ts";
+ 
+ /** Plain-text sales report, one line per region, plus a total line. */
+diff --git a/src/report.ts b/src/report.ts
+index 373b25c..94f2171 100644
+--- a/src/report.ts
++++ b/src/report.ts
+@@ -14,7 +14,6 @@ export function totalsByRegion(sales: Sale[]): RegionTotal[] {
+   for (const sale of sales) {
+     totals.set(sale.region, (totals.get(sale.region) ?? 0) + sale.cents);
+   }
+-  console.log("totals", totals);
+   return [...totals.entries()]
+     .map(([region, cents]) => ({ region, cents }))
+     .sort((a, b) => b.cents - a.cents || a.region.localeCompare(b.region));

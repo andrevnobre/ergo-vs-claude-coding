@@ -1,0 +1,30 @@
+
+> tasks-api@1.0.0 test
+> node --test "test/**/*.test.ts"
+
+✔ lists tasks ordered by creation time (14.222542ms)
+✔ gets a task by id (4.700334ms)
+✔ creates a task (3.857666ms)
+✔ rejects invalid bodies (3.631417ms)
+✔ filters by a single status (14.294542ms)
+✔ filters by multiple comma-separated statuses (3.695708ms)
+✔ rejects invalid status values (6.030083ms)
+✔ filters by exact assignee and by none (4.090125ms)
+✔ combines status and assignee filters (2.131542ms)
+✔ defaults to a page size of 20 (3.71125ms)
+✔ accepts limit values from 1 to 100 (2.386958ms)
+✔ rejects invalid limit values (4.01225ms)
+✔ walks all pages in order exactly once when timestamps tie (3.06625ms)
+✔ nextCursor is null when the last page is exactly full (1.823792ms)
+✔ pagination stays stable when tasks are created between page requests (3.919083ms)
+✔ filtered pagination stays stable when new matching tasks appear (1.6345ms)
+✔ rejects malformed cursors (2.435667ms)
+✔ a cursor from a previous page is accepted with the same filters (1.559958ms)
+ℹ tests 18
+ℹ suites 0
+ℹ pass 18
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 123.850459
