@@ -2,7 +2,17 @@
 
 An open, reproducible comparison of **Amazon Ergo 1.0** and **Claude Opus 5.5** on real-world coding tasks, run by an agent (Claude Code) inside Docker, with both models served from Amazon Bedrock.
 
-> **Status:** in progress. Results will be added to this repository as they are produced.
+## Results
+
+Full report: **[REPORT.md](REPORT.md)**.
+
+| | Amazon Ergo 1.0 | Claude Opus 5.5 |
+|---|---|---|
+| Solved (all hidden tests pass) | **17/18** | **17/18** |
+| Cost per solved task | **$0.079** | **$0.219** |
+| Preferred by a blind third-party judge | 3/18 | **11/18** (4 ties) |
+
+Same correctness. Ergo was about 2.8× cheaper. Opus's code was preferred more often, mostly on the feature, CI and test-writing tasks. Small sample, read the limitations.
 
 ## How it works
 

@@ -12,7 +12,7 @@ The scenarios, tests and runner were written with help from Claude (Anthropic), 
 
 - Success is decided by **hidden acceptance tests**, committed before the first run. The hash of that commit is recorded in the README.
 - Every scenario has a **reference fix** that passes all hidden tests, while the original code fails them. This shows the tests are achievable and actually measure the bug.
-- Claude does not judge code quality. Subjective evaluation is done by a human, blind.
+- Claude does not judge code quality. Subjective evaluation is blind. It was planned as a human review and was done by a third-party model instead (see "Blind review by a third-party judge" and `results/INFRA_LOG.md`).
 - All logs, diffs and metrics are kept in `results/` for auditing.
 
 ## Harness and infrastructure
