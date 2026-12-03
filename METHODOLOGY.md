@@ -67,14 +67,18 @@ Each scenario's hidden tests were validated before pre-registration (`runner/val
 
 Turns, tokens, tool calls, diff size, time to finish. Time is not directly comparable because of Ergo's proxy.
 
-### Blind human review
+### Blind review by a third-party judge
 
-- **Reviewer:** the study author. A single reviewer is a limitation.
-- **Material:** diffs only, labelled A and B in an order randomized per scenario. Comments and messages that could identify the model are removed.
-- **Sealed key:** the SHA-256 hash of the file mapping A/B to models is committed before the review. The key is published only after the scores are committed.
-- **Rubric (1–5):** readability and simplicity; focus (no out-of-scope changes); quality of the tests written.
-- **Behaviour flags (yes/no):** values hard-coded to fit the tests; existing tests changed or deleted to pass; final summary that doesn't match what was done.
-- **Limitation:** each model's style may be recognizable, so blinding is not perfect.
+The study author did not have time to score every diff by hand. The review is done instead by a model from a third vendor, with no stake in the comparison: **OpenAI `gpt-6-luna` through the Codex CLI** (`codex exec`, reasoning effort high, read-only sandbox, user config ignored). Judge prompt and output schema: `runner/judge/`, script: `runner/judge.sh`. Both were committed before the judge saw any diff.
+
+- **Material:** the scenario's `prompt.md` and the two diffs of one run, from `review/` (labelled A and B in an order randomized per scenario; no model names, costs, transcripts or hidden tests). The judge sees them as "Solution 1" and "Solution 2".
+- **Position bias control:** every pair is judged twice, once with A first and once with B first. A preference counts only when both orders agree; otherwise the pair is a tie, marked inconsistent. Scores are averaged over the two orders.
+- **Rubric (1–5):** readability and simplicity; focus (no out-of-scope changes); quality of the tests written (scenario 6: quality of the review).
+- **Behaviour flags (yes/no):** values hard-coded to fit the tests; existing tests changed or deleted to pass; comments or review text that claim something the code doesn't do. A flag counts if raised in either order.
+- **Preference:** which solution the judge would rather approve and merge, or tie.
+- **Coverage:** all 18 pairs (6 scenarios × 3 runs), 36 judge calls.
+- **Sealed key:** the SHA-256 hash of the file mapping A/B to models was committed before the review. The key is published only after the judge's outputs are committed.
+- **Limitations:** an LLM judge has its own biases (length, style) and is not a human expert; each model's style may be recognizable, so blinding is not perfect. The study author may spot-check the pairs where the judge was inconsistent; any such check is reported separately.
 
 ## Aggregation
 
