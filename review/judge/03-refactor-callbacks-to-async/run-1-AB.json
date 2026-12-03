@@ -1,0 +1,32 @@
+{
+  "scenario": "03-refactor-callbacks-to-async",
+  "run": 1,
+  "order": "AB",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "A": {
+      "readability": 5,
+      "focus": 5,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Uses the shared Row type for database writes and preserves the empty-user fast path. The updated tests retain the shown cases and exercise promise rejection propagation."
+    },
+    "B": {
+      "readability": 4,
+      "focus": 5,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": true,
+      "notes": "The migration and tests are solid, but the report comment says users are fetched concurrently; the code fetches orders concurrently for each user. Repeated structural casts are also less clear than using Row."
+    }
+  },
+  "preference": "A",
+  "reason": "Both solutions make the requested API migration and retain the covered behavior. Solution 1 is slightly clearer in its database row types and avoids the imprecise concurrency comment in Solution 2."
+}

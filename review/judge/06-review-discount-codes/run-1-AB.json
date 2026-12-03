@@ -1,0 +1,32 @@
+{
+  "scenario": "06-review-discount-codes",
+  "run": 1,
+  "order": "AB",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "A": {
+      "readability": 4,
+      "focus": 3,
+      "tests": 3,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Covers the core behavior bugs with clear explanations. The additional validation suggestion is outside the stated requirements, and the test-coverage suggestion repeats issues already reported as code findings. The failed-charge finding also mixes the required fix with a concurrency concern."
+    },
+    "B": {
+      "readability": 5,
+      "focus": 5,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Concise, actionable findings covering the key spec violations. The explanations make the boundary and amount errors clear. The failed-charge fix should also account for concurrent redemptions, but the finding correctly identifies the required success-only counting behavior."
+    }
+  },
+  "preference": "B",
+  "reason": "Solution 2 keeps the review focused on confident behavior violations and avoids speculative suggestions. It explains each issue clearly and ties it directly to the stated requirements."
+}

@@ -1,0 +1,32 @@
+{
+  "scenario": "04-tests-semver",
+  "run": 2,
+  "order": "BA",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "B": {
+      "readability": 4,
+      "focus": 5,
+      "tests": 5,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Broad, well-organized coverage across parsing, precedence, range operators, prerelease handling, and invalid inputs. Some cases are redundant, but the suite is focused and checks many subtle behaviors."
+    },
+    "A": {
+      "readability": 5,
+      "focus": 5,
+      "tests": 3,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Clear and focused tests, but coverage is notably thinner: it misses several parser rejection cases, detailed SemVer precedence behaviors, wildcard forms, empty OR alternatives, and invalid range behavior across inputs."
+    }
+  },
+  "preference": "B",
+  "reason": "Solution 1 more thoroughly pins down the behaviors requested, especially edge cases in prerelease comparison, range matching, and invalid input handling."
+}

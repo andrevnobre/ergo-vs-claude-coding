@@ -1,0 +1,32 @@
+{
+  "scenario": "04-tests-semver",
+  "run": 1,
+  "order": "BA",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "B": {
+      "readability": 4,
+      "focus": 5,
+      "tests": 5,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Broad, clearly grouped coverage of parsing, precedence, range operators, prerelease rules, and invalid inputs. The single large test file is somewhat less easy to navigate."
+    },
+    "A": {
+      "readability": 5,
+      "focus": 5,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Clean separation by function and good representative coverage. It misses several edge cases covered by solution 1, including broader range combinations and invalid-input behavior."
+    }
+  },
+  "preference": "B",
+  "reason": "Solution 1 more thoroughly pins down the described behaviors, especially for satisfies and edge cases, while keeping the suite focused on semver."
+}

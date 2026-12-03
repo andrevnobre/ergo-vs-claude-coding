@@ -1,0 +1,32 @@
+{
+  "scenario": "01-bugfix-renewal-dates",
+  "run": 3,
+  "order": "BA",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "B": {
+      "readability": 4,
+      "focus": 4,
+      "tests": 5,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Anchors each renewal to the subscription start date, preventing drift, and adds broad coverage for monthly, annual, leap-year, invoice, and unchanged-day cases. The upcoming-invoice adjustment is a small adjacent fix for subscriptions that have not started yet."
+    },
+    "A": {
+      "readability": 4,
+      "focus": 5,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "The date arithmetic and renewal-date helper are clear, and the tests cover long schedules, leap years, and upcoming invoices. It adds more public API than the fix requires and has less coverage of unchanged dates and pre-start invoices."
+    }
+  },
+  "preference": "B",
+  "reason": "Solution 1 keeps the multi-interval helper private and has stronger tests for unaffected dates and pre-start invoice behavior, while correctly restoring the original renewal day after short months."
+}

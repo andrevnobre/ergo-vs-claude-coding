@@ -1,0 +1,32 @@
+{
+  "scenario": "04-tests-semver",
+  "run": 3,
+  "order": "AB",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "A": {
+      "readability": 5,
+      "focus": 5,
+      "tests": 5,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Clear, separate suites cover parse, compare, and satisfies, including boundaries, invalid inputs, and prerelease rules. Error checks are specific."
+    },
+    "B": {
+      "readability": 3,
+      "focus": 3,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Broad coverage, but the single 687-line file repeats many cases and tests extra edge behavior such as empty OR alternatives that may be outside the documented contract. Some error checks only assert a generic Error."
+    }
+  },
+  "preference": "A",
+  "reason": "Solution 1 covers the documented behavior with a clearer, more focused suite. Solution 2 adds breadth, but its size and incidental edge-case assertions make the suite harder to maintain."
+}

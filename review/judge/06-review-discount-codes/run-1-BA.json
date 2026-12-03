@@ -1,0 +1,32 @@
+{
+  "scenario": "06-review-discount-codes",
+  "run": 1,
+  "order": "BA",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "B": {
+      "readability": 5,
+      "focus": 5,
+      "tests": 5,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "The six findings are specific, actionable, and tied to clear behavior requirements. The review stays focused on bugs."
+    },
+    "A": {
+      "readability": 4,
+      "focus": 3,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "It identifies the same bugs, but adds speculative input-validation and test-coverage suggestions that dilute the behavior review."
+    }
+  },
+  "preference": "B",
+  "reason": "Solution 1 gives the same core bug coverage with less speculative review noise."
+}

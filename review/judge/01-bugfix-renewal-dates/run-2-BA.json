@@ -1,0 +1,32 @@
+{
+  "scenario": "01-bugfix-renewal-dates",
+  "run": 2,
+  "order": "BA",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "B": {
+      "readability": 4,
+      "focus": 4,
+      "tests": 5,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "The anchored-date calculation handles month-end and leap-day cases clearly, with strong schedule, next-renewal, and invoice coverage. However, the new early return makes nextRenewal return startDate when today is before the subscription start, changing the prior behavior and the stated renewal-date contract."
+    },
+    "A": {
+      "readability": 4,
+      "focus": 4,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Anchoring each calculation to the subscription date fixes drift while preserving nextRenewal's prior handling of dates before the start. Tests cover leap years, short months, year boundaries, and invoice dates. addIntervals is exported even though the feature does not require a new public API."
+    }
+  },
+  "preference": "A",
+  "reason": "Solution 2 fixes the reported drift and preserves nextRenewal behavior for subscriptions whose start date is in the future. Solution 1's extra branch changes that behavior, so I would not merge it without a requirement or test supporting the change."
+}

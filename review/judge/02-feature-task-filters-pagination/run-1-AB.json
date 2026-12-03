@@ -1,0 +1,32 @@
+{
+  "scenario": "02-feature-task-filters-pagination",
+  "run": 1,
+  "order": "AB",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "A": {
+      "readability": 4,
+      "focus": 4,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "The endpoint logic is correct and the tests cover filters, boundaries, tied timestamps, and inserts between pages. Keeping parsing, filtering, and pagination inline makes the handler harder to scan, and cursor validation accepts any nonempty createdAt string."
+    },
+    "B": {
+      "readability": 5,
+      "focus": 5,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "The query parsing and pagination are cleanly separated, and cursor validation checks the timestamp as well as the payload shape. Tests cover filter combinations, ordering, malformed queries, and tasks added during a page walk."
+    }
+  },
+  "preference": "B",
+  "reason": "Solution 2 is easier to maintain because it isolates query parsing and listing behavior, and it validates cursor timestamps more thoroughly. Its tests also exercise inserts during multi-page walks."
+}

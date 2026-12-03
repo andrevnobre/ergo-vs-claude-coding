@@ -1,0 +1,32 @@
+{
+  "scenario": "06-review-discount-codes",
+  "run": 2,
+  "order": "AB",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "A": {
+      "readability": 5,
+      "focus": 4,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "The findings are clear, actionable, and cover the main spec violations. The extra suggestions about input validation and concurrent redemptions are relevant, though they broaden the review beyond the confirmed bugs."
+    },
+    "B": {
+      "readability": 4,
+      "focus": 5,
+      "tests": 3,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": true,
+      "notes": "The bug findings are clear and focused, but the percentage example claiming 5% of 5000 cents is 5.25 is mathematically incorrect, which weakens confidence in the review."
+    }
+  },
+  "preference": "A",
+  "reason": "Solution 1 gives the same core actionable findings and adds useful suggestions. Solution 2 includes a false arithmetic example."
+}

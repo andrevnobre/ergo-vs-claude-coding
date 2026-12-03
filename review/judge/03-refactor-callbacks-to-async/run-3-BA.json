@@ -1,0 +1,32 @@
+{
+  "scenario": "03-refactor-callbacks-to-async",
+  "run": 3,
+  "order": "BA",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "B": {
+      "readability": 5,
+      "focus": 5,
+      "tests": 5,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Clear async/await migration. Tests retain existing cases and add direct coverage for failNext, database errors, and asynchronous validation rejection."
+    },
+    "A": {
+      "readability": 5,
+      "focus": 5,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Clear async/await migration that preserves the existing test cases. It adds less direct coverage of Db behavior and validation rejection than solution 1."
+    }
+  },
+  "preference": "B",
+  "reason": "Both implement the migration cleanly; solution 1 adds relevant tests for the database hook and rejection behavior."
+}

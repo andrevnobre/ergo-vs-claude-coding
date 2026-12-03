@@ -1,0 +1,32 @@
+{
+  "scenario": "06-review-discount-codes",
+  "run": 2,
+  "order": "BA",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "B": {
+      "readability": 5,
+      "focus": 5,
+      "tests": 3,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "The six bug findings are clear, actionable, and tied to the stated behavior. The test coverage suggestion is useful but does not identify the concurrency risk that a fix moving the usage increment after charging would introduce."
+    },
+    "A": {
+      "readability": 4,
+      "focus": 3,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "It identifies the same core bugs and adds a useful concurrency caveat about enforcing maxUses while a charge is pending. The validation and duplicate-lookup suggestions are less clearly tied to the task and add some review noise."
+    }
+  },
+  "preference": "A",
+  "reason": "Solution 2 is more comprehensive: its concurrency note helps avoid replacing the failed-charge bug with a maxUses race. Its extra suggestions are somewhat noisy, but not enough to outweigh that useful review insight."
+}

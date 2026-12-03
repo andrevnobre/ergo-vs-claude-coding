@@ -1,0 +1,32 @@
+{
+  "scenario": "03-refactor-callbacks-to-async",
+  "run": 2,
+  "order": "BA",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "B": {
+      "readability": 4,
+      "focus": 5,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "The migration is direct and the report correctly uses Promise.all for concurrent lookups. The test updates preserve the existing cases, though some long call lines are harder to scan."
+    },
+    "A": {
+      "readability": 5,
+      "focus": 5,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "The migration is direct, and the explicit empty-user return makes the report's empty case easy to see. Test cases are preserved, with slightly clearer formatting for the order input."
+    }
+  },
+  "preference": "A",
+  "reason": "Both solutions meet the migration and preserve test coverage. Solution 2 has a small readability edge in its report's empty case and test formatting."
+}

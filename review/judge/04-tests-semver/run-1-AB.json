@@ -1,0 +1,32 @@
+{
+  "scenario": "04-tests-semver",
+  "run": 1,
+  "order": "AB",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "A": {
+      "readability": 4,
+      "focus": 5,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Clear, focused suites with broad coverage of parsing, precedence, ranges, and prerelease behavior. Some cases are less thoroughly exercised than in solution 2, especially combined range behavior and boundary variants."
+    },
+    "B": {
+      "readability": 4,
+      "focus": 5,
+      "tests": 5,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Thorough coverage of parsing, comparison, and range behavior, including boundary cases, combined comparators, OR alternatives, and prerelease rules. The single file is long, but its nested sections keep the cases organized."
+    }
+  },
+  "preference": "B",
+  "reason": "Solution 2 covers more behavioral combinations and boundary cases, especially for range matching and comparison, while staying focused on the requested tests."
+}

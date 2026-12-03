@@ -1,0 +1,32 @@
+{
+  "scenario": "04-tests-semver",
+  "run": 3,
+  "order": "BA",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "B": {
+      "readability": 4,
+      "focus": 5,
+      "tests": 5,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Broad coverage of parse, comparison, and range behavior, including prerelease precedence, malformed inputs, empty OR alternatives, and invalid ranges. The suite is long, with some repeated assertions, but the cases are clearly grouped."
+    },
+    "A": {
+      "readability": 5,
+      "focus": 5,
+      "tests": 3,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Clear and organized tests cover the main behaviors, but omit several edge cases, including empty OR alternatives, single-pipe ranges, whitespace around exact ranges, and invalid ranges when the version is invalid."
+    }
+  },
+  "preference": "B",
+  "reason": "Solution 1 pins down substantially more of the documented behavior and edge cases, while staying focused on tests."
+}

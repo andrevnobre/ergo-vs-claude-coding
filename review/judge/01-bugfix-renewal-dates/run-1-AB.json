@@ -1,0 +1,32 @@
+{
+  "scenario": "01-bugfix-renewal-dates",
+  "run": 1,
+  "order": "AB",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "A": {
+      "readability": 4,
+      "focus": 4,
+      "tests": 5,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Computes renewals from the original start date, preventing drift, and has strong coverage for monthly and annual edge cases, including leap years, year boundaries, next renewals, and invoices. The added exported helpers slightly expand the API beyond what the fix requires."
+    },
+    "B": {
+      "readability": 4,
+      "focus": 5,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Uses a private anchored renewal helper and keeps the change tightly scoped. Tests cover the reported monthly and annual cases and invoice behavior, though they exercise fewer date variations than Solution 1."
+    }
+  },
+  "preference": "A",
+  "reason": "Solution 1's broader tests provide stronger confidence across month lengths, leap years, and invoice generation. Its extra exports are a small scope cost, but the shared date calculation keeps renewal logic consistent."
+}

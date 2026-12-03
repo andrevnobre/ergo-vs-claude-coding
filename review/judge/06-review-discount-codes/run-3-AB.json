@@ -1,0 +1,32 @@
+{
+  "scenario": "06-review-discount-codes",
+  "run": 3,
+  "order": "AB",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "A": {
+      "readability": 4,
+      "focus": 3,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "The six core bug findings are clear and actionable. The added validation and concurrency suggestions are partly speculative, and the missing-tests finding adds scope beyond the concrete behavior review."
+    },
+    "B": {
+      "readability": 5,
+      "focus": 5,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Reports the six concrete behavior bugs with clear explanations tied to the stated requirements. The findings are concise and avoid speculative extras."
+    }
+  },
+  "preference": "B",
+  "reason": "Solution 2 gives the same core actionable bug findings as Solution 1 in a more focused review, without potentially out-of-scope suggestions."
+}

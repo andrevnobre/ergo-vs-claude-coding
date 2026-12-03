@@ -1,0 +1,32 @@
+{
+  "scenario": "06-review-discount-codes",
+  "run": 3,
+  "order": "BA",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "B": {
+      "readability": 5,
+      "focus": 5,
+      "tests": 3,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "The six findings are concise, specific, and tied directly to the stated behavior. It does not call out missing regression coverage."
+    },
+    "A": {
+      "readability": 4,
+      "focus": 3,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "It covers the same core bugs and recommends targeted tests. The extra validation and concurrency suggestions are less clearly required by the stated behavior, adding some review noise."
+    }
+  },
+  "preference": "A",
+  "reason": "Solution 2 keeps the accurate behavioral findings and adds a useful recommendation to test the cases that expose them. Its extra suggestions reduce focus slightly, but the test coverage note makes the review more actionable."
+}

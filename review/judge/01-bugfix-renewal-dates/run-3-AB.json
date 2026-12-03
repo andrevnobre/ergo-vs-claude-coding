@@ -1,0 +1,32 @@
+{
+  "scenario": "01-bugfix-renewal-dates",
+  "run": 3,
+  "order": "AB",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "A": {
+      "readability": 4,
+      "focus": 5,
+      "tests": 5,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Anchors each renewal to the subscription start date, so clamping does not cause drift. The tests cover monthly and annual edge cases, next renewals, and upcoming invoices."
+    },
+    "B": {
+      "readability": 4,
+      "focus": 4,
+      "tests": 5,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Uses the same sound anchor-date approach and has broad tests, including unchanged dates and future subscriptions. The upcoming-invoice adjustment is a small additional fix so a future subscription's start date is included."
+    }
+  },
+  "preference": "B",
+  "reason": "Both fix the reported drift and test the key cases. Solution 2 adds an invoice test and handles subscriptions that have not started yet, where upcomingInvoices could otherwise omit the start date."
+}

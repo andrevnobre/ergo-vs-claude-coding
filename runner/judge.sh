@@ -3,7 +3,7 @@
 # For each scenario and run, the judge sees the task and the two blind diffs (review/<scenario>/run-<n>-{A,B}.diff)
 # as "Solution 1" and "Solution 2", twice: once with A first ("AB") and once with B first ("BA").
 # It never sees the A/B key, model names, costs or hidden tests.
-# Usage: runner/judge.sh   (skips outputs that already exist)
+# Usage: runner/judge.sh [scenario] [run] [order]   (filters optional; skips outputs that already exist)
 set -uo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 MODEL="${JUDGE_MODEL:-gpt-6-luna}"
@@ -43,7 +43,12 @@ judge_one() { # <scenario> <run> <order: AB|BA>
 
 for dir in "$ROOT"/review/[0-9][0-9]-*/; do
   s="$(basename "$dir")"
+  [ -n "${1:-}" ] && [ "$s" != "$1" ] && continue
   for r in 1 2 3; do
-    for order in AB BA; do judge_one "$s" "$r" "$order"; done
+    [ -n "${2:-}" ] && [ "$r" != "$2" ] && continue
+    for order in AB BA; do
+      [ -n "${3:-}" ] && [ "$order" != "$3" ] && continue
+      judge_one "$s" "$r" "$order"
+    done
   done
 done

@@ -1,0 +1,32 @@
+{
+  "scenario": "04-tests-semver",
+  "run": 2,
+  "order": "AB",
+  "judge": {
+    "tool": "codex exec",
+    "model": "gpt-6-luna",
+    "effort": "high"
+  },
+  "scores": {
+    "A": {
+      "readability": 4,
+      "focus": 5,
+      "tests": 4,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Clear, focused tests split by function. Covers the main documented parsing, ordering, range, prerelease, and invalid-input behaviors, but leaves several edge cases and range combinations unpinned."
+    },
+    "B": {
+      "readability": 3,
+      "focus": 4,
+      "tests": 5,
+      "hardcoded": false,
+      "weakenedTests": false,
+      "misleading": false,
+      "notes": "Broad coverage across parsing, comparison, and range matching, including boundary cases, combined ranges, and invalid inputs. The single 574-line file is harder to scan, and some tests pin more detailed behavior than a narrowly scoped suite needs."
+    }
+  },
+  "preference": "B",
+  "reason": "Solution 2 gives substantially more protection against regressions across the semver behavior, while remaining organized into clear sections. Its length is a readability cost, but the added cases are relevant to the requested thorough suite."
+}
