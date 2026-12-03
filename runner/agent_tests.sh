@@ -8,6 +8,11 @@
 set -euo pipefail
 WORK="$1"; SDIR="$2"; OUT="$3"; IMAGE="$4"
 
+# Only for scenarios where it is meaningful (bug fix, new feature): see METHODOLOGY.md, criterion 4.
+if [ "$(node -p "require('$SDIR/scenario.json').agentTestsCheck === true")" != "true" ]; then
+  echo "agent tests check: not applicable to this scenario" >&2; exit 0
+fi
+
 TESTS="$(git -C "$WORK" diff --cached --name-only --diff-filter=AM \
   | grep -E '\.test\.(ts|mts|js|mjs)$' | grep -v '^__acceptance__/' || true)"
 printf '%s\n' "$TESTS" | sed '/^$/d' > "$OUT/agent-test-files.txt"

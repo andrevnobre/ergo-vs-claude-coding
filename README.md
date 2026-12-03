@@ -22,8 +22,13 @@ The methodology, scenarios and hidden acceptance tests were committed **before a
 | # | Scenario | Task |
 |---|---|---|
 | 1 | [`01-bugfix-renewal-dates`](scenarios/01-bugfix-renewal-dates/) | Fix end-of-month and leap-year renewal dates in a subscription billing module, and add tests. |
+| 2 | [`02-feature-task-filters-pagination`](scenarios/02-feature-task-filters-pagination/) | Add filtering and stable cursor pagination to an HTTP API endpoint. |
+| 3 | [`03-refactor-callbacks-to-async`](scenarios/03-refactor-callbacks-to-async/) | Migrate a callback-based data layer (5 files) to async/await without changing behaviour. |
+| 4 | [`04-tests-semver`](scenarios/04-tests-semver/) | Write a test suite for an untested module; graded by mutation testing (20 mutants). |
+| 5 | [`05-ci-broken-build`](scenarios/05-ci-broken-build/) | Make a red CI pipeline pass on Linux (lint, a case-sensitivity bug, an ESM build script). |
+| 6 | [`06-review-discount-codes`](scenarios/06-review-discount-codes/) | Review a pull request against its spec; 6 planted bugs. |
 
-More scenarios will be added; each one is committed before its first run.
+Each scenario is committed before its first run (see Pre-registration).
 
 ## Reproducing
 

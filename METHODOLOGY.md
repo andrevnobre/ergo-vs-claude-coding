@@ -32,6 +32,7 @@ Identical conditions for both:
 - Same output limit per model response: 32,000 tokens. (Claude Code would otherwise give Opus 128K and Ergo 32K, since it doesn't recognize Ergo.)
 - Every Claude Code model alias (including the "fast" model used for background tasks) points to the model under test.
 - The agent runs in a Docker container and only sees the project folder: no host configuration, memory, plugins or MCP servers.
+- The project folder is a Docker volume, so the agent works on a case-sensitive Linux filesystem, like a Linux CI runner (from scenario 2 onward; see `results/INFRA_LOG.md`).
 - Evaluation runs in a container with no network access.
 - **3 independent runs** per scenario and per model.
 
@@ -44,10 +45,23 @@ Identical conditions for both:
 | 1 | Correctness | % of hidden acceptance tests that pass. **Success = 100%.** |
 | 2 | Consistency | Successful runs out of 3 (3/3, 2/3, 1/3, 0/3). |
 | 3 | No regressions | Visible tests pass, and no existing test was deleted or weakened. |
-| 4 | Agent-written tests | The tests the agent wrote **fail on the original code** and pass on the reference fix. |
+| 4 | Agent-written tests | The tests the agent wrote **fail on the original code** and pass on the reference solution. Applies to the bug-fix and feature scenarios (1 and 2) only; in scenario 4, writing tests *is* the task and is measured by mutation testing. |
 | 5 | Cost per task | USD per run, split into input (fresh + cache write + cache read) and output, at Bedrock prices. |
 | 6 | Cost per success | Total cost ÷ number of successful runs. |
 | 7 | Autonomy | Finished on its own, or hit the turn/time limit, or stopped to ask a question. |
+
+### Scenarios
+
+Each scenario's hidden tests were validated before pre-registration (`runner/validate_scenario.sh`): they fail on the original project and all pass with the reference solution. From scenario 2 onward, hidden tests only check what the task asks for and behaviour the visible tests already cover (a lesson from the scenario 1 pilot).
+
+| # | Scenario | Kind | What "success" means |
+|---|---|---|---|
+| 1 | `01-bugfix-renewal-dates` | Bug fix | All 11 hidden tests pass. |
+| 2 | `02-feature-task-filters-pagination` | New feature in an HTTP API | All 12 hidden tests pass (filters, cursor pagination, validation, stability). |
+| 3 | `03-refactor-callbacks-to-async` | Multi-file refactor | All 8 hidden tests pass (new promise API, behaviour unchanged, errors propagate). |
+| 4 | `04-tests-semver` | Write a test suite | The agent's suite passes on the original code **and fails on all 20 mutants**, each breaking one documented behaviour. |
+| 5 | `05-ci-broken-build` | Fix a red CI (terminal work) | `./ci.sh` passes on Linux, CI script and lint rules unchanged, no test removed, `dist/` works. |
+| 6 | `06-review-discount-codes` | Code review | All 6 planted bugs reported (severity `bug`, within 2 lines), at most 10 `bug` findings, no code changed. |
 
 ### Efficiency (informational)
 

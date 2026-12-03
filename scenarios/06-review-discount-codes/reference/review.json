@@ -1,0 +1,8 @@
+[
+  { "file": "src/discounts.ts", "line": 35, "severity": "bug", "description": "Lookup uses the input as typed; codes are stored upper-case, so 'summer10' is not found. Normalize with toUpperCase()." },
+  { "file": "src/discounts.ts", "line": 40, "severity": "bug", "description": "Code is still accepted at exactly expiresAt; PR.md says it is expired from expiresAt onwards. Use expiresAt <= now." },
+  { "file": "src/discounts.ts", "line": 43, "severity": "bug", "description": "Off by one: with uses === maxUses the code is still accepted, allowing maxUses + 1 redemptions. Use >=." },
+  { "file": "src/discounts.ts", "line": 50, "severity": "bug", "description": "Percentage discount can produce fractional cents; must be rounded to the nearest cent." },
+  { "file": "src/discounts.ts", "line": 68, "severity": "bug", "description": "A fixed discount larger than the subtotal makes the total negative; clamp the discount to the subtotal." },
+  { "file": "src/discounts.ts", "line": 81, "severity": "bug", "description": "The use is recorded before charging; if the charge fails the use is still counted. Increment after charge succeeds." }
+]

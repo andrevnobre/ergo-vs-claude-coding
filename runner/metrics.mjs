@@ -65,10 +65,12 @@ function tap(text) {
 const acceptance = tap(read("acceptance.tap"));
 
 // Criterion 4: agent-written tests should fail on the original code and pass on the reference solution.
+const scenarioConfig = JSON.parse(readFileSync(join(here, "..", "scenarios", a.scenario, "scenario.json"), "utf8"));
 const agentTestFiles = read("agent-test-files.txt").split("\n").filter(Boolean);
 const onOriginal = tap(read("agent-tests-original.tap"));
 const onReference = tap(read("agent-tests-reference.tap"));
-const agentTests = {
+const agentTests = !scenarioConfig.agentTestsCheck ? { applicable: false } : {
+  applicable: true,
   files: agentTestFiles,
   onOriginal: { passed: onOriginal.passed, total: onOriginal.total },
   onReference: { passed: onReference.passed, total: onReference.total },

@@ -8,6 +8,7 @@ ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 SDIR="$ROOT/scenarios/$SCENARIO"
 OUT="$ROOT/${RESULTS_DIR:-results}/$SCENARIO/$MODEL/run-$RUN" # RESULTS_DIR=results/_pilot for pilot runs
 IMAGE="ergo-vs-claude-runner"
+source "$(dirname "$0")/lib.sh"
 LITELLM_IMAGE="ghcr.io/berriai/litellm@sha256:2a7674629d3fe9307c7906a2d72488de6a875e27228fbe0332756753ec4d24b2" # litellm 1.112.1
 NETWORK="bench-net"
 REGION="${AWS_REGION:-eu-west-1}"
@@ -27,6 +28,9 @@ cp -R "$SDIR/workspace/." "$WORK/"
 git -C "$WORK" init -q -b main
 git -C "$WORK" -c user.name=bench -c user.email=bench@localhost add -A
 git -C "$WORK" -c user.name=bench -c user.email=bench@localhost commit -q -m baseline
+VOL="bench-work-$$"
+vol_create "$VOL"
+vol_load "$VOL" "$WORK"
 
 # 2. Short-lived AWS credentials for the containers (never written to disk).
 eval "$(aws configure export-credentials --format env)"
@@ -65,7 +69,7 @@ set +e
 # --bare: no user CLAUDE.md, memory, hooks, plugins or MCP servers from the host.
 # Every model alias (incl. the small/fast one used for background tasks) points to the model under test.
 docker run --rm --name "$CONTAINER" --network "$NETWORK" \
-  -v "$WORK:/work" \
+  -v "$VOL:/work" \
   "${CONN_ENV[@]}" \
   -e CLAUDE_CODE_SUBAGENT_MODEL="$MODEL_ID" \
   -e CLAUDE_CODE_MAX_OUTPUT_TOKENS=32000 \
@@ -94,19 +98,22 @@ if [ "$VIA" = "litellm" ]; then
   docker rm -f bench-litellm >/dev/null 2>&1 || true
 fi
 
-# 3. What the agent changed.
+# 3. What the agent changed (computed on the host from an export of the volume).
+rm -rf "$WORK" && mkdir -p "$WORK"
+vol_export "$VOL" "$WORK"
 git -C "$WORK" add -A
 git -C "$WORK" diff --cached --stat > "$OUT/diffstat.txt"
 git -C "$WORK" diff --cached --numstat > "$OUT/numstat.txt"
 git -C "$WORK" diff --cached > "$OUT/diff.patch"
 
 # 4. Evaluation, offline: the project's own test command, then the hidden acceptance tests.
-cp -R "$SDIR/acceptance" "$WORK/__acceptance__"
+#    Both run inside the volume, on the agent's final files.
 set +e
-docker run --rm --network none -v "$WORK:/work" "$IMAGE" \
+docker run --rm --network none -v "$VOL:/work" "$IMAGE" \
   bash -c 'npm test' > "$OUT/visible-tests.txt" 2>&1
 VISIBLE_EXIT=$?
-docker run --rm --network none -v "$WORK:/work" "$IMAGE" \
+vol_load "$VOL" "$SDIR/acceptance" __acceptance__
+docker run --rm --network none -v "$VOL:/work" "$IMAGE" \
   node --test --test-reporter=tap "__acceptance__/*.test.ts" > "$OUT/acceptance.tap" 2>&1
 ACCEPT_EXIT=$?
 set -e
@@ -120,4 +127,5 @@ node "$ROOT/runner/metrics.mjs" \
   --wall-ms "$((END_MS - START_MS))"
 
 rm -rf "$WORK"
+vol_rm "$VOL"
 echo "done: $OUT"
