@@ -1,0 +1,3 @@
+# Proxy logs may contain request metadata or credentials: kept locally, never published.
+results/**/proxy.log
+.DS_Store

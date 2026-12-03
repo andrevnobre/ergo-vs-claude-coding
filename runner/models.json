@@ -1,0 +1,12 @@
+{
+  "ergo": {
+    "label": "Amazon Ergo 1.0",
+    "bedrockId": "global.amazon.ergo-1.0",
+    "via": "litellm"
+  },
+  "opus": {
+    "label": "Claude Opus 5.5",
+    "bedrockId": "global.anthropic.claude-opus-5-5",
+    "via": "bedrock"
+  }
+}

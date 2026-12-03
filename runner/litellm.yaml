@@ -1,0 +1,16 @@
+# LiteLLM proxy config for Ergo, following AWS's documented Claude Code setup:
+# https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-amazon-ergo-1-0-coding-tools.html
+# Only change from the AWS example: region eu-west-1 instead of us-west-2.
+model_list:
+  - model_name: global.amazon.ergo-1.0
+    litellm_params:
+      model: openai/global.amazon.ergo-1.0
+      api_base: https://bedrock-runtime.eu-west-1.amazonaws.com/openai/v1
+      api_key: os.environ/AWS_BEARER_TOKEN_BEDROCK
+      extra_body:
+        reasoning:
+          effort: medium
+litellm_settings:
+  drop_params: true
+general_settings:
+  master_key: sk-ergo-local   # local placeholder, not a credential; must match the agent's API key

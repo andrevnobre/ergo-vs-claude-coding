@@ -1,0 +1,5 @@
+{
+  "_source": "AWS Price List API (services AmazonBedrock and AmazonBedrockFoundationModels), regionCode eu-west-1, global cross-region inference, on-demand standard tier. Retrieved 2026-12-03. USD per 1M tokens.",
+  "ergo": { "input": 1.00, "output": 3.00, "cacheWrite": 1.25, "cacheWrite1h": 1.25, "cacheRead": 0.03 },
+  "opus": { "input": 4.00, "output": 20.00, "cacheWrite": 5.00, "cacheWrite1h": 8.00, "cacheRead": 0.20 }
+}
