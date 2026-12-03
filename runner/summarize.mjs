@@ -25,13 +25,15 @@ function load(scenario, model) {
 function stats(runs) {
   const ok = runs.filter((r) => r.success);
   const autonomous = runs.filter((r) => r.agent.resultSubtype === "success" && !r.agent.isError);
-  const at = runs.filter((r) => r.agentTests?.applicable);
+  // Runs from before the "applicable" flag existed (scenario 1) carry the fields directly.
+  const at = runs.filter((r) => r.agentTests && r.agentTests.applicable !== false && r.agentTests.detectsBug !== undefined);
   return {
     n: runs.length,
     successes: ok.length,
     acceptance: runs.map((r) => `${r.acceptance.passed}/${r.acceptance.total}`).join(", "),
     noRegressions: runs.filter((r) => r.visibleTests.exitCode === 0).length,
-    agentTests: at.length ? `${at.filter((r) => r.agentTests.detectsBug && r.agentTests.passOnReference).length}/${at.length}` : "n/a",
+    agentTestsDetect: at.length ? `${at.filter((r) => r.agentTests.detectsBug).length}/${at.length}` : "n/a",
+    agentTestsRef: at.length ? `${at.filter((r) => r.agentTests.passOnReference).length}/${at.length}` : "n/a",
     autonomous: autonomous.length,
     costIn: avg(runs.map((r) => r.cost.in)),
     costOut: avg(runs.map((r) => r.cost.out)),
@@ -51,7 +53,8 @@ const rows = [
   ["Successes", (s) => `**${s.successes}/${s.n}**`],
   ["Hidden tests per run", (s) => s.acceptance],
   ["Visible tests pass (no regressions)", (s) => `${s.noRegressions}/${s.n}`],
-  ["Agent tests catch the bug", (s) => s.agentTests],
+  ["Agent tests fail on the original code (catch the bug / cover the feature)", (s) => s.agentTestsDetect],
+  ["Agent tests pass on the reference solution¹", (s) => s.agentTestsRef],
   ["Finished on its own", (s) => `${s.autonomous}/${s.n}`],
   ["Cost per task: input", (s) => usd(s.costIn)],
   ["Cost per task: output", (s) => usd(s.costOut)],
@@ -74,5 +77,6 @@ md += `## All scenarios\n\n| | ${MODELS.map((m) => models[m].label).join(" | ")}
 for (const [label, f] of rows.filter(([l]) => !l.startsWith("Hidden"))) md += `| ${label} | ${MODELS.map((m) => f(total[m])).join(" | ")} |\n`;
 md += `| Total spent | ${MODELS.map((m) => usd(sum(all[m].map((r) => r.cost.total)))).join(" | ")} |\n`;
 
+md += `\n¹ Informational. In scenario 2, every failure on the reference solution comes from an edge case the issue does not specify (for example a repeated \`status\` parameter, or an empty value), where the agent's tests and the reference made different, equally defensible choices. It measures agreement with the reference, not test quality.\n`;
 writeFileSync(join(RESULTS, "SUMMARY.md"), md);
 console.log(md);
