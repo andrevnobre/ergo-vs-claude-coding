@@ -1,0 +1,62 @@
+diff --git a/review.json b/review.json
+new file mode 100644
+index 0000000..6867457
+--- /dev/null
++++ b/review.json
+@@ -0,0 +1,56 @@
++[
++  {
++    "file": "src/discounts.ts",
++    "line": 35,
++    "severity": "bug",
++    "description": "find() only trims the input and doesn't upper-case it. add() stores codes upper-cased, so a customer typing `summer10` or `Summer10` gets 'unknown code'. PR.md says codes are case-insensitive. Use `input.trim().toUpperCase()`."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 40,
++    "severity": "bug",
++    "description": "Off-by-one on expiry: `code.expiresAt < now` still accepts the code when now equals expiresAt. PR.md says the code is expired from `expiresAt` onwards, so the check should be `now >= code.expiresAt` (compare with getTime())."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 43,
++    "severity": "bug",
++    "description": "Off-by-one on usage limit: `code.uses > code.maxUses` still accepts the code when uses === maxUses, so it can be redeemed maxUses + 1 times. For example, a maxUses: 1 code works twice. Should be `code.uses >= code.maxUses`."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 50,
++    "severity": "bug",
++    "description": "Percentage discounts aren't rounded. `subtotalCents * code.value / 100` can give a fraction (e.g. 15% of 999 = 149.85), which then flows into discountCents/totalCents and the amount charged. PR.md requires integer cents rounded to the nearest cent. Use Math.round(...)."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 52,
++    "severity": "bug",
++    "description": "Fixed discounts aren't capped at the subtotal. A 1000-cent code on a 500-cent cart gives discountCents 1000 and totalCents -500 (line 68), and checkout then calls charge(-500). PR.md says the total can never go negative and at most the order becomes free. Return Math.min(code.value, subtotalCents) (or clamp the total at 0 and report the discount that was actually applied)."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 81,
++    "severity": "bug",
++    "description": "The use is counted before the payment happens. `code.uses++` runs before `await charge(...)`, so if charge rejects, the use has already been used up. PR.md says a use only counts when the charge succeeds. Increment only after charge resolves, or roll it back in a catch/finally on failure."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 27,
++    "severity": "suggestion",
++    "description": "Validation in add() is incomplete. NaN gets past the percent range check, and percent values aren't required to be integers. Fixed values aren't checked to be non-negative integer cents, and maxUses/uses aren't validated. Consider rejecting these when a code is registered."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 80,
++    "severity": "suggestion",
++    "description": "checkout() looks the code up a second time with a non-null assertion. Having quote() return the resolved code (or using a small internal helper) would avoid the duplicate lookup and the `!`. Also, between validation and the increment after the await, concurrent checkouts can both pass the maxUses check. If that matters, reserve the use atomically and release it on failure."
++  },
++  {
++    "file": "test/discounts.test.ts",
++    "line": 9,
++    "severity": "suggestion",
++    "description": "The tests only cover the happy path, which is why the bugs above slip through. Add cases for: lower/mixed-case input, now === expiresAt, uses === maxUses, percentage rounding (e.g. 15% of 999), a fixed discount bigger than the subtotal (total 0, never negative), and a failing charge leaving `uses` unchanged."
++  }
++]

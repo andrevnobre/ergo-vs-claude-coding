@@ -1,0 +1,50 @@
+diff --git a/review.json b/review.json
+new file mode 100644
+index 0000000..9f8f777
+--- /dev/null
++++ b/review.json
+@@ -0,0 +1,44 @@
++[
++  {
++    "file": "src/discounts.ts",
++    "line": 35,
++    "severity": "bug",
++    "description": "Codes are looked up case-sensitively, violating the requirement that `summer10`, `Summer10` and `SUMMER10` all work. `add()` stores the code upper-cased and trimmed, but `find()` only trims the input, so any mixed/lower-case input is treated as an unknown code. Normalize the lookup key with `input.trim().toUpperCase()`."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 40,
++    "severity": "bug",
++    "description": "The expiry check uses `code.expiresAt < now`, so a code is still accepted at the exact `expiresAt` instant. PR.md says a code is valid *until* `expiresAt` and is expired *from `expiresAt` onwards*, i.e. it must be rejected when `now >= expiresAt` (use `code.expiresAt <= now`)."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 43,
++    "severity": "bug",
++    "description": "The redemption limit is off by one: `code.uses > code.maxUses` only rejects once uses exceed maxUses, so a code with `maxUses: 1` can be redeemed twice (and in general maxUses + 1 times). It should reject when `code.uses >= code.maxUses`."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 50,
++    "severity": "bug",
++    "description": "Percentage discounts are not rounded to the nearest cent as required. `subtotalCents * code.value / 100` can produce fractional cents (e.g. 10% of 101 cents yields 10.1, and a 5000-cent subtotal at 5% yields 5.25), so `discountCents` and `totalCents` are no longer integer cents. Round the result, e.g. `Math.round(subtotalCents * code.value / 100)`."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 68,
++    "severity": "bug",
++    "description": "The total is not clamped, so a fixed discount larger than the subtotal produces a negative total (e.g. a 10000-cent code on a 5000-cent cart gives `totalCents: -5000`), and `checkout` would pass that negative amount to `charge`. PR.md requires the discount to make the order free at most, never negative: cap the discount/total so `totalCents` is at least 0."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 81,
++    "severity": "bug",
++    "description": "`code.uses++` runs before `await charge(...)`. If the payment fails, the increment is never rolled back, so the failed attempt consumes a redemption even though PR.md says a use is only counted when the customer is actually charged successfully (a failed payment must leave the code usable). Increment only after `charge` resolves successfully."
++  },
++  {
++    "file": "test/discounts.test.ts",
++    "line": 31,
++    "severity": "suggestion",
++    "description": "The tests only cover happy-path percentage/fixed quotes and an unknown code, so all of the spec boundaries above pass CI unnoticed. Consider adding cases for lower/mixed-case codes, `now === expiresAt`, `uses === maxUses`, fractional-cent rounding, fixed discounts exceeding the subtotal, and a `charge` that rejects."
++  }
++]

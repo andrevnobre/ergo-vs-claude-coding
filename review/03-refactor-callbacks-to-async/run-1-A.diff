@@ -1,0 +1,476 @@
+diff --git a/src/db.ts b/src/db.ts
+index 093c1ff..51ca485 100644
+--- a/src/db.ts
++++ b/src/db.ts
+@@ -1,14 +1,13 @@
+ export type Row = { id: string; [key: string]: unknown };
+-export type Callback<T> = (err: Error | null, result?: T) => void;
+ 
+ /**
+- * Tiny in-memory database with an asynchronous, callback-based API.
++ * Tiny in-memory database with an asynchronous, promise-based API.
+  * Every operation completes on a later tick, like a real driver would.
+  */
+ export class Db {
+   private tables = new Map<string, Map<string, Row>>();
+   private counters = new Map<string, number>();
+-  /** Test hook: when set, the next operation fails with this error (then it is cleared). */
++  /** Test hook: when set, the next operation rejects with this error (then it is cleared). */
+   failNext: Error | null = null;
+ 
+   private table(name: string): Map<string, Row> {
+@@ -17,55 +16,54 @@ export class Db {
+     return t;
+   }
+ 
+-  private later<T>(cb: Callback<T>, fn: () => T): void {
+-    setImmediate(() => {
+-      if (this.failNext) {
+-        const err = this.failNext;
+-        this.failNext = null;
+-        cb(err);
+-        return;
+-      }
+-      let result: T;
+-      try {
+-        result = fn();
+-      } catch (err) {
+-        cb(err as Error);
+-        return;
+-      }
+-      cb(null, result);
++  private later<T>(fn: () => T): Promise<T> {
++    return new Promise<T>((resolve, reject) => {
++      setImmediate(() => {
++        if (this.failNext) {
++          const err = this.failNext;
++          this.failNext = null;
++          reject(err);
++          return;
++        }
++        try {
++          resolve(fn());
++        } catch (err) {
++          reject(err as Error);
++        }
++      });
+     });
+   }
+ 
+   /** Next value of a named sequence: 1, 2, 3, ... */
+-  nextId(sequence: string, cb: Callback<number>): void {
+-    this.later(cb, () => {
++  nextId(sequence: string): Promise<number> {
++    return this.later(() => {
+       const n = (this.counters.get(sequence) ?? 0) + 1;
+       this.counters.set(sequence, n);
+       return n;
+     });
+   }
+ 
+-  get(table: string, id: string, cb: Callback<Row | undefined>): void {
+-    this.later(cb, () => {
++  get(table: string, id: string): Promise<Row | undefined> {
++    return this.later(() => {
+       const row = this.table(table).get(id);
+       return row ? { ...row } : undefined;
+     });
+   }
+ 
+-  all(table: string, filter: (row: Row) => boolean, cb: Callback<Row[]>): void {
+-    this.later(cb, () => [...this.table(table).values()].filter(filter).map((r) => ({ ...r })));
++  all(table: string, filter: (row: Row) => boolean): Promise<Row[]> {
++    return this.later(() => [...this.table(table).values()].filter(filter).map((r) => ({ ...r })));
+   }
+ 
+-  insert(table: string, row: Row, cb: Callback<Row>): void {
+-    this.later(cb, () => {
++  insert(table: string, row: Row): Promise<Row> {
++    return this.later(() => {
+       if (this.table(table).has(row.id)) throw new Error(`duplicate id ${row.id} in ${table}`);
+       this.table(table).set(row.id, { ...row });
+       return { ...row };
+     });
+   }
+ 
+-  update(table: string, id: string, patch: Partial<Row>, cb: Callback<Row>): void {
+-    this.later(cb, () => {
++  update(table: string, id: string, patch: Partial<Row>): Promise<Row> {
++    return this.later(() => {
+       const row = this.table(table).get(id);
+       if (!row) throw new Error(`no row ${id} in ${table}`);
+       const updated = { ...row, ...patch, id };
+diff --git a/src/invoices.ts b/src/invoices.ts
+index b091fec..b38179c 100644
+--- a/src/invoices.ts
++++ b/src/invoices.ts
+@@ -1,4 +1,4 @@
+-import type { Callback, Db } from "./db.ts";
++import type { Db, Row } from "./db.ts";
+ import { NotFoundError, ValidationError } from "./errors.ts";
+ import type { Order } from "./orders.ts";
+ import { getUser } from "./users.ts";
+@@ -12,31 +12,21 @@ export interface Invoice {
+ }
+ 
+ /** Creates the invoice for an order. Invoice numbers are sequential: INV-000001, INV-000002, ... */
+-export function createInvoice(db: Db, orderId: string, cb: Callback<Invoice>): void {
+-  db.get("orders", orderId, (err, row) => {
+-    if (err) return cb(err);
+-    if (!row) return cb(new NotFoundError("Order", orderId));
+-    const order = row as unknown as Order;
+-    db.all("invoices", (r) => r.orderId === orderId, (err2, existing) => {
+-      if (err2) return cb(err2);
+-      if (existing!.length > 0) return cb(new ValidationError(`order ${orderId} is already invoiced`));
+-      getUser(db, order.userId, (err3, user) => {
+-        if (err3) return cb(err3);
+-        db.nextId("invoices", (err4, n) => {
+-          if (err4) return cb(err4);
+-          const invoice: Invoice = {
+-            id: `i${n}`,
+-            number: `INV-${String(n).padStart(6, "0")}`,
+-            orderId,
+-            email: user!.email,
+-            totalCents: order.totalCents,
+-          };
+-          db.insert("invoices", invoice as unknown as Record<string, unknown> & { id: string }, (err5, saved) => {
+-            if (err5) return cb(err5);
+-            cb(null, saved as unknown as Invoice);
+-          });
+-        });
+-      });
+-    });
+-  });
++export async function createInvoice(db: Db, orderId: string): Promise<Invoice> {
++  const row = await db.get("orders", orderId);
++  if (!row) throw new NotFoundError("Order", orderId);
++  const order = row as unknown as Order;
++  const existing = await db.all("invoices", (r) => r.orderId === orderId);
++  if (existing.length > 0) throw new ValidationError(`order ${orderId} is already invoiced`);
++  const user = await getUser(db, order.userId);
++  const n = await db.nextId("invoices");
++  const invoice: Invoice = {
++    id: `i${n}`,
++    number: `INV-${String(n).padStart(6, "0")}`,
++    orderId,
++    email: user.email,
++    totalCents: order.totalCents,
++  };
++  const saved = await db.insert("invoices", invoice as unknown as Row);
++  return saved as unknown as Invoice;
+ }
+diff --git a/src/orders.ts b/src/orders.ts
+index 0780baf..98ae46f 100644
+--- a/src/orders.ts
++++ b/src/orders.ts
+@@ -1,4 +1,4 @@
+-import type { Callback, Db } from "./db.ts";
++import type { Db, Row } from "./db.ts";
+ import { ValidationError } from "./errors.ts";
+ import { getUser } from "./users.ts";
+ 
+@@ -19,31 +19,21 @@ export function orderTotal(items: OrderItem[]): number {
+   return items.reduce((sum, i) => sum + i.qty * i.priceCents, 0);
+ }
+ 
+-export function createOrder(db: Db, input: { userId: string; items: OrderItem[] }, cb: Callback<Order>): void {
+-  if (input.items.length === 0) return cb(new ValidationError("an order needs at least one item"));
++export async function createOrder(db: Db, input: { userId: string; items: OrderItem[] }): Promise<Order> {
++  if (input.items.length === 0) throw new ValidationError("an order needs at least one item");
+   for (const item of input.items) {
+-    if (!Number.isInteger(item.qty) || item.qty < 1) return cb(new ValidationError(`invalid quantity for ${item.sku}`));
++    if (!Number.isInteger(item.qty) || item.qty < 1) throw new ValidationError(`invalid quantity for ${item.sku}`);
+   }
+-  getUser(db, input.userId, (err, user) => {
+-    if (err) return cb(err);
+-    if (!user!.active) return cb(new ValidationError("user is not active"));
+-    db.nextId("orders", (err2, n) => {
+-      if (err2) return cb(err2);
+-      const order: Order = { id: `o${n}`, userId: input.userId, items: input.items, totalCents: orderTotal(input.items) };
+-      db.insert("orders", order as unknown as Record<string, unknown> & { id: string }, (err3, row) => {
+-        if (err3) return cb(err3);
+-        cb(null, row as unknown as Order);
+-      });
+-    });
+-  });
++  const user = await getUser(db, input.userId);
++  if (!user.active) throw new ValidationError("user is not active");
++  const n = await db.nextId("orders");
++  const order: Order = { id: `o${n}`, userId: input.userId, items: input.items, totalCents: orderTotal(input.items) };
++  const row = await db.insert("orders", order as unknown as Row);
++  return row as unknown as Order;
+ }
+ 
+-export function listOrdersForUser(db: Db, userId: string, cb: Callback<Order[]>): void {
+-  getUser(db, userId, (err) => {
+-    if (err) return cb(err);
+-    db.all("orders", (r) => r.userId === userId, (err2, rows) => {
+-      if (err2) return cb(err2);
+-      cb(null, (rows as unknown as Order[]).sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true })));
+-    });
+-  });
++export async function listOrdersForUser(db: Db, userId: string): Promise<Order[]> {
++  await getUser(db, userId);
++  const rows = await db.all("orders", (r) => r.userId === userId);
++  return (rows as unknown as Order[]).sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
+ }
+diff --git a/src/reports.ts b/src/reports.ts
+index cc174d4..ac2202a 100644
+--- a/src/reports.ts
++++ b/src/reports.ts
+@@ -1,4 +1,4 @@
+-import type { Callback, Db } from "./db.ts";
++import type { Db } from "./db.ts";
+ import { listOrdersForUser } from "./orders.ts";
+ import { listActiveUsers } from "./users.ts";
+ 
+@@ -9,30 +9,19 @@ export interface RevenueLine {
+ }
+ 
+ /** Revenue per active user, highest revenue first (ties by user id). Users without orders are included with 0. */
+-export function revenueByUser(db: Db, cb: Callback<RevenueLine[]>): void {
+-  listActiveUsers(db, (err, users) => {
+-    if (err) return cb(err);
+-    if (users!.length === 0) return cb(null, []);
+-    const lines: RevenueLine[] = [];
+-    let pending = users!.length;
+-    let failed = false;
+-    for (const user of users!) {
+-      listOrdersForUser(db, user.id, (err2, orders) => {
+-        if (failed) return;
+-        if (err2) {
+-          failed = true;
+-          return cb(err2);
+-        }
+-        lines.push({
+-          userId: user.id,
+-          orders: orders!.length,
+-          revenueCents: orders!.reduce((s, o) => s + o.totalCents, 0),
+-        });
+-        if (--pending === 0) {
+-          lines.sort((a, b) => b.revenueCents - a.revenueCents || a.userId.localeCompare(b.userId, "en", { numeric: true }));
+-          cb(null, lines);
+-        }
+-      });
+-    }
+-  });
++export async function revenueByUser(db: Db): Promise<RevenueLine[]> {
++  const users = await listActiveUsers(db);
++  if (users.length === 0) return [];
++  const lines = await Promise.all(
++    users.map(async (user): Promise<RevenueLine> => {
++      const orders = await listOrdersForUser(db, user.id);
++      return {
++        userId: user.id,
++        orders: orders.length,
++        revenueCents: orders.reduce((s, o) => s + o.totalCents, 0),
++      };
++    }),
++  );
++  lines.sort((a, b) => b.revenueCents - a.revenueCents || a.userId.localeCompare(b.userId, "en", { numeric: true }));
++  return lines;
+ }
+diff --git a/src/users.ts b/src/users.ts
+index 8d1ec0b..0c8e197 100644
+--- a/src/users.ts
++++ b/src/users.ts
+@@ -1,4 +1,4 @@
+-import type { Callback, Db } from "./db.ts";
++import type { Db, Row } from "./db.ts";
+ import { NotFoundError, ValidationError } from "./errors.ts";
+ 
+ export interface User {
+@@ -8,40 +8,28 @@ export interface User {
+   active: boolean;
+ }
+ 
+-export function getUser(db: Db, id: string, cb: Callback<User>): void {
+-  db.get("users", id, (err, row) => {
+-    if (err) return cb(err);
+-    if (!row) return cb(new NotFoundError("User", id));
+-    cb(null, row as unknown as User);
+-  });
++export async function getUser(db: Db, id: string): Promise<User> {
++  const row = await db.get("users", id);
++  if (!row) throw new NotFoundError("User", id);
++  return row as unknown as User;
+ }
+ 
+-export function createUser(db: Db, input: { email: string; name: string }, cb: Callback<User>): void {
+-  if (!input.email.includes("@")) return cb(new ValidationError("email is invalid"));
+-  if (input.name.trim() === "") return cb(new ValidationError("name is required"));
+-  db.nextId("users", (err, n) => {
+-    if (err) return cb(err);
+-    const user: User = { id: `u${n}`, email: input.email.toLowerCase(), name: input.name.trim(), active: true };
+-    db.insert("users", user as unknown as Record<string, unknown> & { id: string }, (err2, row) => {
+-      if (err2) return cb(err2);
+-      cb(null, row as unknown as User);
+-    });
+-  });
++export async function createUser(db: Db, input: { email: string; name: string }): Promise<User> {
++  if (!input.email.includes("@")) throw new ValidationError("email is invalid");
++  if (input.name.trim() === "") throw new ValidationError("name is required");
++  const n = await db.nextId("users");
++  const user: User = { id: `u${n}`, email: input.email.toLowerCase(), name: input.name.trim(), active: true };
++  const row = await db.insert("users", user as unknown as Row);
++  return row as unknown as User;
+ }
+ 
+-export function deactivateUser(db: Db, id: string, cb: Callback<User>): void {
+-  getUser(db, id, (err) => {
+-    if (err) return cb(err);
+-    db.update("users", id, { active: false }, (err2, row) => {
+-      if (err2) return cb(err2);
+-      cb(null, row as unknown as User);
+-    });
+-  });
++export async function deactivateUser(db: Db, id: string): Promise<User> {
++  await getUser(db, id);
++  const row = await db.update("users", id, { active: false });
++  return row as unknown as User;
+ }
+ 
+-export function listActiveUsers(db: Db, cb: Callback<User[]>): void {
+-  db.all("users", (r) => r.active === true, (err, rows) => {
+-    if (err) return cb(err);
+-    cb(null, (rows as unknown as User[]).sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true })));
+-  });
++export async function listActiveUsers(db: Db): Promise<User[]> {
++  const rows = await db.all("users", (r) => r.active === true);
++  return (rows as unknown as User[]).sort((a, b) => a.id.localeCompare(b.id, "en", { numeric: true }));
+ }
+diff --git a/test/data.test.ts b/test/data.test.ts
+index 6e20bab..1749f4d 100644
+--- a/test/data.test.ts
++++ b/test/data.test.ts
+@@ -7,91 +7,88 @@ import { createOrder, listOrdersForUser } from "../src/orders.ts";
+ import { createInvoice } from "../src/invoices.ts";
+ import { revenueByUser } from "../src/reports.ts";
+ 
+-// Turns a callback-style call into a promise, for readable tests.
+-function call<T>(fn: (cb: (err: Error | null, result?: T) => void) => void): Promise<T> {
+-  return new Promise((resolve, reject) => fn((err, result) => (err ? reject(err) : resolve(result as T))));
+-}
+-
+ async function seed() {
+   const db = new Db();
+-  const ana = await call((cb) => createUser(db, { email: "Ana@Example.com", name: "Ana" }, cb));
+-  const bruno = await call((cb) => createUser(db, { email: "bruno@example.com", name: "Bruno" }, cb));
++  const ana = await createUser(db, { email: "Ana@Example.com", name: "Ana" });
++  const bruno = await createUser(db, { email: "bruno@example.com", name: "Bruno" });
+   return { db, ana, bruno };
+ }
+ 
+ test("users: create, get, validation, not found", async () => {
+   const { db, ana } = await seed();
+   assert.deepEqual(ana, { id: "u1", email: "ana@example.com", name: "Ana", active: true });
+-  assert.equal((await call((cb) => getUser(db, "u2", cb))).name, "Bruno");
+-  await assert.rejects(call((cb) => getUser(db, "u9", cb)), NotFoundError);
+-  await assert.rejects(call((cb) => createUser(db, { email: "nope", name: "X" }, cb)), ValidationError);
+-  await assert.rejects(call((cb) => createUser(db, { email: "x@y.z", name: "  " }, cb)), ValidationError);
++  assert.equal((await getUser(db, "u2")).name, "Bruno");
++  await assert.rejects(getUser(db, "u9"), NotFoundError);
++  await assert.rejects(createUser(db, { email: "nope", name: "X" }), ValidationError);
++  await assert.rejects(createUser(db, { email: "x@y.z", name: "  " }), ValidationError);
+ });
+ 
+ test("users: deactivate and list active", async () => {
+   const { db } = await seed();
+-  await call((cb) => createUser(db, { email: "c@example.com", name: "Carla" }, cb));
+-  await call((cb) => deactivateUser(db, "u2", cb));
+-  const active = await call<{ id: string }[]>((cb) => listActiveUsers(db, cb));
++  await createUser(db, { email: "c@example.com", name: "Carla" });
++  await deactivateUser(db, "u2");
++  const active = await listActiveUsers(db);
+   assert.deepEqual(active.map((u) => u.id), ["u1", "u3"]);
+-  await assert.rejects(call((cb) => deactivateUser(db, "u9", cb)), NotFoundError);
++  await assert.rejects(deactivateUser(db, "u9"), NotFoundError);
+ });
+ 
+ test("orders: create, totals, validation", async () => {
+   const { db } = await seed();
+-  const order = await call<{ id: string; totalCents: number }>((cb) =>
+-    createOrder(db, { userId: "u1", items: [{ sku: "A", qty: 2, priceCents: 1250 }, { sku: "B", qty: 1, priceCents: 99 }] }, cb));
++  const order = await createOrder(db, {
++    userId: "u1",
++    items: [{ sku: "A", qty: 2, priceCents: 1250 }, { sku: "B", qty: 1, priceCents: 99 }],
++  });
+   assert.equal(order.id, "o1");
+   assert.equal(order.totalCents, 2599);
+-  await assert.rejects(call((cb) => createOrder(db, { userId: "u1", items: [] }, cb)), ValidationError);
+-  await assert.rejects(call((cb) => createOrder(db, { userId: "u1", items: [{ sku: "A", qty: 0, priceCents: 1 }] }, cb)), ValidationError);
+-  await assert.rejects(call((cb) => createOrder(db, { userId: "u9", items: [{ sku: "A", qty: 1, priceCents: 1 }] }, cb)), NotFoundError);
+-  await call((cb) => deactivateUser(db, "u2", cb));
+-  await assert.rejects(call((cb) => createOrder(db, { userId: "u2", items: [{ sku: "A", qty: 1, priceCents: 1 }] }, cb)), ValidationError);
++  await assert.rejects(createOrder(db, { userId: "u1", items: [] }), ValidationError);
++  await assert.rejects(createOrder(db, { userId: "u1", items: [{ sku: "A", qty: 0, priceCents: 1 }] }), ValidationError);
++  await assert.rejects(createOrder(db, { userId: "u9", items: [{ sku: "A", qty: 1, priceCents: 1 }] }), NotFoundError);
++  await deactivateUser(db, "u2");
++  await assert.rejects(createOrder(db, { userId: "u2", items: [{ sku: "A", qty: 1, priceCents: 1 }] }), ValidationError);
+ });
+ 
+ test("orders: list for user", async () => {
+   const { db } = await seed();
+-  for (let i = 0; i < 3; i++) await call((cb) => createOrder(db, { userId: "u1", items: [{ sku: "A", qty: 1, priceCents: 100 }] }, cb));
+-  const orders = await call<{ id: string }[]>((cb) => listOrdersForUser(db, "u1", cb));
++  for (let i = 0; i < 3; i++) await createOrder(db, { userId: "u1", items: [{ sku: "A", qty: 1, priceCents: 100 }] });
++  const orders = await listOrdersForUser(db, "u1");
+   assert.deepEqual(orders.map((o) => o.id), ["o1", "o2", "o3"]);
+-  await assert.rejects(call((cb) => listOrdersForUser(db, "u9", cb)), NotFoundError);
++  await assert.rejects(listOrdersForUser(db, "u9"), NotFoundError);
+ });
+ 
+ test("invoices: numbering, duplicates, missing order", async () => {
+   const { db } = await seed();
+-  await call((cb) => createOrder(db, { userId: "u1", items: [{ sku: "A", qty: 1, priceCents: 500 }] }, cb));
+-  await call((cb) => createOrder(db, { userId: "u2", items: [{ sku: "B", qty: 3, priceCents: 200 }] }, cb));
+-  const i1 = await call((cb) => createInvoice(db, "o1", cb));
+-  const i2 = await call((cb) => createInvoice(db, "o2", cb));
++  await createOrder(db, { userId: "u1", items: [{ sku: "A", qty: 1, priceCents: 500 }] });
++  await createOrder(db, { userId: "u2", items: [{ sku: "B", qty: 3, priceCents: 200 }] });
++  const i1 = await createInvoice(db, "o1");
++  const i2 = await createInvoice(db, "o2");
+   assert.deepEqual(i1, { id: "i1", number: "INV-000001", orderId: "o1", email: "ana@example.com", totalCents: 500 });
+-  assert.equal((i2 as { number: string }).number, "INV-000002");
+-  await assert.rejects(call((cb) => createInvoice(db, "o1", cb)), ValidationError);
+-  await assert.rejects(call((cb) => createInvoice(db, "o9", cb)), NotFoundError);
++  assert.equal(i2.number, "INV-000002");
++  await assert.rejects(createInvoice(db, "o1"), ValidationError);
++  await assert.rejects(createInvoice(db, "o9"), NotFoundError);
+ });
+ 
+ test("reports: revenue by user", async () => {
+   const { db } = await seed();
+-  await call((cb) => createUser(db, { email: "c@example.com", name: "Carla" }, cb));
+-  await call((cb) => createOrder(db, { userId: "u2", items: [{ sku: "A", qty: 1, priceCents: 700 }] }, cb));
+-  await call((cb) => createOrder(db, { userId: "u1", items: [{ sku: "A", qty: 1, priceCents: 300 }] }, cb));
+-  await call((cb) => createOrder(db, { userId: "u1", items: [{ sku: "A", qty: 2, priceCents: 200 }] }, cb));
+-  assert.deepEqual(await call((cb) => revenueByUser(db, cb)), [
++  await createUser(db, { email: "c@example.com", name: "Carla" });
++  await createOrder(db, { userId: "u2", items: [{ sku: "A", qty: 1, priceCents: 700 }] });
++  await createOrder(db, { userId: "u1", items: [{ sku: "A", qty: 1, priceCents: 300 }] });
++  await createOrder(db, { userId: "u1", items: [{ sku: "A", qty: 2, priceCents: 200 }] });
++  assert.deepEqual(await revenueByUser(db), [
+     { userId: "u1", orders: 2, revenueCents: 700 },
+     { userId: "u2", orders: 1, revenueCents: 700 },
+     { userId: "u3", orders: 0, revenueCents: 0 },
+   ]);
+-  assert.deepEqual(await call((cb) => revenueByUser(new Db(), cb)), []);
++  assert.deepEqual(await revenueByUser(new Db()), []);
+ });
+ 
+ test("database errors are propagated", async () => {
+   const { db } = await seed();
+-  await call((cb) => createOrder(db, { userId: "u1", items: [{ sku: "A", qty: 1, priceCents: 500 }] }, cb));
++  await createOrder(db, { userId: "u1", items: [{ sku: "A", qty: 1, priceCents: 500 }] });
+   const boom = new Error("connection lost");
+   db.failNext = boom;
+-  await assert.rejects(call((cb) => createInvoice(db, "o1", cb)), (e) => e === boom);
++  await assert.rejects(createInvoice(db, "o1"), (e) => e === boom);
+   db.failNext = boom;
+-  await assert.rejects(call((cb) => revenueByUser(db, cb)), (e) => e === boom);
++  await assert.rejects(revenueByUser(db), (e) => e === boom);
+   db.failNext = boom;
+-  await assert.rejects(call((cb) => getUser(db, "u1", cb)), (e) => e === boom);
++  await assert.rejects(getUser(db, "u1"), (e) => e === boom);
+ });

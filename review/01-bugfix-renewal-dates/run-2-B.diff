@@ -1,0 +1,165 @@
+diff --git a/src/schedule.ts b/src/schedule.ts
+index d48f40c..7c8dd6f 100644
+--- a/src/schedule.ts
++++ b/src/schedule.ts
+@@ -18,33 +18,61 @@ function format(date: Date): string {
+   return date.toISOString().slice(0, 10);
+ }
+ 
+-/** Adds one billing interval to a date. */
+-export function addInterval(date: string, interval: Interval): string {
++/** Number of days in the given UTC month (month is 0-based). */
++function daysInMonth(year: number, month: number): number {
++  return new Date(Date.UTC(year, month + 1, 0)).getUTCDate();
++}
++
++/**
++ * Adds `count` billing intervals to a date.
++ *
++ * The day of the month stays anchored to the original date: if the target
++ * month is too short, the result is clamped to its last day, but subsequent
++ * intervals still use the original day (e.g. Jan 31 -> Feb 28 -> Mar 31).
++ */
++function addIntervals(date: string, interval: Interval, count: number): string {
+   const d = parse(date);
++  const day = d.getUTCDate();
++
++  let year = d.getUTCFullYear();
++  let month = d.getUTCMonth();
++
+   if (interval === "monthly") {
+-    d.setUTCMonth(d.getUTCMonth() + 1);
++    const totalMonths = month + count;
++    year += Math.floor(totalMonths / 12);
++    month = ((totalMonths % 12) + 12) % 12;
+   } else {
+-    d.setUTCFullYear(d.getUTCFullYear() + 1);
++    year += count;
+   }
+-  return format(d);
++
++  const lastDay = daysInMonth(year, month);
++  return format(new Date(Date.UTC(year, month, Math.min(day, lastDay))));
++}
++
++/** Adds one billing interval to a date. */
++export function addInterval(date: string, interval: Interval): string {
++  return addIntervals(date, interval, 1);
+ }
+ 
+ /** The next `count` renewal dates after the start date. */
+ export function renewalSchedule(sub: Subscription, count: number): string[] {
+   const dates: string[] = [];
+-  let current = sub.startDate;
+-  for (let i = 0; i < count; i++) {
+-    current = addInterval(current, sub.interval);
+-    dates.push(current);
++  for (let i = 1; i <= count; i++) {
++    dates.push(addIntervals(sub.startDate, sub.interval, i));
+   }
+   return dates;
+ }
+ 
+ /** The first renewal date strictly after `today`. */
+ export function nextRenewal(sub: Subscription, today: string): string {
+-  let current = sub.startDate;
++  if (sub.startDate > today) {
++    return sub.startDate;
++  }
++  let i = 1;
++  let current = addIntervals(sub.startDate, sub.interval, i);
+   while (current <= today) {
+-    current = addInterval(current, sub.interval);
++    i++;
++    current = addIntervals(sub.startDate, sub.interval, i);
+   }
+   return current;
+ }
+diff --git a/test/schedule.test.ts b/test/schedule.test.ts
+index e244682..f470ec4 100644
+--- a/test/schedule.test.ts
++++ b/test/schedule.test.ts
+@@ -1,6 +1,6 @@
+ import { test } from "node:test";
+ import assert from "node:assert/strict";
+-import { nextRenewal, renewalSchedule } from "../src/schedule.ts";
++import { addInterval, nextRenewal, renewalSchedule } from "../src/schedule.ts";
+ import { formatAmount, upcomingInvoices } from "../src/invoices.ts";
+ 
+ const mid = { id: "sub_1", startDate: "2026-01-15", interval: "monthly" as const, priceCents: 1999 };
+@@ -29,3 +29,75 @@ test("upcoming invoices", () => {
+ test("format amount", () => {
+   assert.equal(formatAmount(1999), "€19.99");
+ });
++
++test("monthly schedule clamps to the last day of shorter months", () => {
++  const sub = { id: "sub_31", startDate: "2026-01-31", interval: "monthly" as const, priceCents: 1999 };
++  assert.deepEqual(renewalSchedule(sub, 5), [
++    "2026-02-28",
++    "2026-03-31",
++    "2026-04-30",
++    "2026-05-31",
++    "2026-06-30",
++  ]);
++});
++
++test("monthly schedule clamps to 29 February in a leap year", () => {
++  const sub = { id: "sub_31", startDate: "2024-01-31", interval: "monthly" as const, priceCents: 1999 };
++  assert.deepEqual(renewalSchedule(sub, 3), ["2024-02-29", "2024-03-31", "2024-04-30"]);
++});
++
++test("monthly schedule on a day present in every month is unchanged", () => {
++  const sub = { id: "sub_28", startDate: "2026-01-28", interval: "monthly" as const, priceCents: 1999 };
++  assert.deepEqual(renewalSchedule(sub, 3), ["2026-02-28", "2026-03-28", "2026-04-28"]);
++});
++
++test("yearly schedule from 29 February clamps and returns to 29 February in leap years", () => {
++  const sub = { id: "sub_leap", startDate: "2024-02-29", interval: "yearly" as const, priceCents: 19900 };
++  assert.deepEqual(renewalSchedule(sub, 5), [
++    "2025-02-28",
++    "2026-02-28",
++    "2027-02-28",
++    "2028-02-29",
++    "2029-02-28",
++  ]);
++});
++
++test("next renewal returns to the original day once the month has it again", () => {
++  const sub = { id: "sub_31", startDate: "2026-01-31", interval: "monthly" as const, priceCents: 1999 };
++  assert.equal(nextRenewal(sub, "2026-02-27"), "2026-02-28");
++  assert.equal(nextRenewal(sub, "2026-02-28"), "2026-03-31");
++  assert.equal(nextRenewal(sub, "2026-03-30"), "2026-03-31");
++});
++
++test("next renewal for a leap-day yearly subscription", () => {
++  const sub = { id: "sub_leap", startDate: "2024-02-29", interval: "yearly" as const, priceCents: 19900 };
++  assert.equal(nextRenewal(sub, "2025-02-27"), "2025-02-28");
++  assert.equal(nextRenewal(sub, "2025-02-28"), "2026-02-28");
++  assert.equal(nextRenewal(sub, "2028-02-28"), "2028-02-29");
++});
++
++test("addInterval clamps to the last day of the target month", () => {
++  assert.equal(addInterval("2026-01-31", "monthly"), "2026-02-28");
++  assert.equal(addInterval("2024-01-31", "monthly"), "2024-02-29");
++  assert.equal(addInterval("2026-12-31", "monthly"), "2027-01-31");
++  assert.equal(addInterval("2024-02-29", "yearly"), "2025-02-28");
++  assert.equal(addInterval("2026-04-30", "yearly"), "2027-04-30");
++});
++
++test("upcoming invoices keep the subscription's original day of month", () => {
++  const sub = { id: "sub_31", startDate: "2026-01-31", interval: "monthly" as const, priceCents: 1999 };
++  assert.deepEqual(upcomingInvoices(sub, "2026-02-20", 3), [
++    { subscriptionId: "sub_31", date: "2026-02-28", amountCents: 1999 },
++    { subscriptionId: "sub_31", date: "2026-03-31", amountCents: 1999 },
++    { subscriptionId: "sub_31", date: "2026-04-30", amountCents: 1999 },
++  ]);
++});
++
++test("upcoming invoices for a leap-day yearly subscription", () => {
++  const sub = { id: "sub_leap", startDate: "2024-02-29", interval: "yearly" as const, priceCents: 19900 };
++  assert.deepEqual(upcomingInvoices(sub, "2025-03-01", 3), [
++    { subscriptionId: "sub_leap", date: "2026-02-28", amountCents: 19900 },
++    { subscriptionId: "sub_leap", date: "2027-02-28", amountCents: 19900 },
++    { subscriptionId: "sub_leap", date: "2028-02-29", amountCents: 19900 },
++  ]);
++});

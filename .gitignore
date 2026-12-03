@@ -1,3 +1,5 @@
 # Proxy logs may contain request metadata or credentials: kept locally, never published.
 results/**/proxy.log
 .DS_Store
+# Sealed blind-review key: published only after the scores are committed.
+review/KEY.json

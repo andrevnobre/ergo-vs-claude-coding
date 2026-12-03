@@ -1,0 +1,68 @@
+diff --git a/review.json b/review.json
+new file mode 100644
+index 0000000..4a7d324
+--- /dev/null
++++ b/review.json
+@@ -0,0 +1,62 @@
++[
++  {
++    "file": "src/discounts.ts",
++    "line": 35,
++    "severity": "bug",
++    "description": "find() trims the input but doesn't upper-case it. Codes are stored upper-cased in add(), so 'summer10' or 'Summer10' are not found and quote() throws 'unknown code'. PR.md says codes are case-insensitive. Fix: this.codes.get(input.trim().toUpperCase())."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 40,
++    "severity": "bug",
++    "description": "Off-by-one at the expiry boundary. PR.md says a code is expired from `expiresAt` onwards, but `code.expiresAt < now` still accepts the code when now equals expiresAt exactly. Use `now >= code.expiresAt` (compare getTime() values)."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 43,
++    "severity": "bug",
++    "description": "Off-by-one on the usage limit. `code.uses > code.maxUses` still accepts the code when uses === maxUses, so a code can be redeemed maxUses + 1 times. For example, a maxUses: 1 code can be used twice. It should be `code.uses >= code.maxUses`."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 50,
++    "severity": "bug",
++    "description": "Percentage discounts are not rounded. `subtotalCents * code.value / 100` can give fractional cents (e.g. 15% of 999 = 149.85), and that value then flows into totalCents and into the amount charged. PR.md requires integer cents, rounded to the nearest cent: use Math.round(subtotalCents * code.value / 100)."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 68,
++    "severity": "bug",
++    "description": "The discount is not capped at the subtotal. A fixed code larger than the cart (e.g. 1000 cents off a 500-cent cart) gives a negative totalCents, and checkout() passes that negative amount to charge(). PR.md says the order can at most become free. Clamp the discount, e.g. discountCents = Math.min(discountAmount(...), subtotalCents), so the total is never below 0."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 81,
++    "severity": "bug",
++    "description": "The use is recorded before payment. `code.uses++` runs before `await charge(...)`, so if charge rejects, the use has already been consumed and the customer loses a redemption without being charged. PR.md says a use only counts after a successful charge. Increment after `await charge(...)` succeeds (or roll it back in a catch)."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 79,
++    "severity": "suggestion",
++    "description": "Once the increment moves after the charge, concurrent checkouts can each pass validateCode() while a charge is pending, and together go over maxUses. Consider reserving a use before charging and releasing it if the charge fails, or re-checking the limit atomically when committing."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 27,
++    "severity": "suggestion",
++    "description": "add() only checks percent values. Fixed codes are not checked to be non-negative integer cents, and percent values are not checked to be integers. maxUses is not validated either. Rejecting bad values here would stop fractional or negative amounts from getting into totals."
++  },
++  {
++    "file": "src/discounts.ts",
++    "line": 80,
++    "severity": "suggestion",
++    "description": "checkout() looks the code up a second time with a non-null assertion. Having quote() (or an internal helper) return the resolved DiscountCode would avoid the duplicate lookup and the `!`."
++  },
++  {
++    "file": "test/discounts.test.ts",
++    "line": 25,
++    "severity": "suggestion",
++    "description": "The tests only cover the happy paths, which is why the bugs above are not caught. Please add tests for: lower- and mixed-case input, now === expiresAt, uses reaching maxUses, rounding of percentage discounts, a fixed discount larger than the subtotal (total should be 0), and a failed charge leaving `uses` unchanged."
++  }
++]

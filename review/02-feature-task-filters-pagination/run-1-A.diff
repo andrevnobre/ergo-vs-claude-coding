@@ -1,0 +1,367 @@
+diff --git a/src/app.ts b/src/app.ts
+index b143ad8..91a63c0 100644
+--- a/src/app.ts
++++ b/src/app.ts
+@@ -1,12 +1,40 @@
+ import { createServer, type Server } from "node:http";
+ import { readJson, sendError, sendJson } from "./http.ts";
+-import { STATUSES, type Status, type TaskStore } from "./store.ts";
++import { STATUSES, type Status, type Task, type TaskStore } from "./store.ts";
+ 
+ function byCreatedAt(a: { createdAt: string; id: string }, b: { createdAt: string; id: string }): number {
+   if (a.createdAt !== b.createdAt) return a.createdAt < b.createdAt ? -1 : 1;
+   return a.id < b.id ? -1 : a.id > b.id ? 1 : 0;
+ }
+ 
++interface PageCursor {
++  createdAt: string;
++  id: string;
++}
++
++/** Opaque keyset cursor: the sort key of the last item on the page. */
++function encodeCursor(task: Task): string {
++  const payload: PageCursor = { createdAt: task.createdAt, id: task.id };
++  return Buffer.from(JSON.stringify(payload), "utf8").toString("base64url");
++}
++
++function decodeCursor(raw: string): PageCursor | null {
++  if (!/^[A-Za-z0-9_-]+$/.test(raw)) return null;
++  try {
++    const parsed: unknown = JSON.parse(Buffer.from(raw, "base64url").toString("utf8"));
++    if (typeof parsed !== "object" || parsed === null) return null;
++    const { createdAt, id } = parsed as Record<string, unknown>;
++    if (typeof createdAt !== "string" || createdAt === "") return null;
++    if (typeof id !== "string" || id === "") return null;
++    return { createdAt, id };
++  } catch {
++    return null;
++  }
++}
++
++const DEFAULT_LIMIT = 20;
++const MAX_LIMIT = 100;
++
+ export function createApp(store: TaskStore): Server {
+   return createServer(async (req, res) => {
+     const url = new URL(req.url ?? "/", "http://localhost");
+@@ -14,8 +42,66 @@ export function createApp(store: TaskStore): Server {
+ 
+     try {
+       if (req.method === "GET" && parts.length === 1 && parts[0] === "tasks") {
+-        const items = store.all().sort(byCreatedAt);
+-        return sendJson(res, 200, { items });
++        let statuses: Status[] | null = null;
++        const statusParam = url.searchParams.get("status");
++        if (statusParam !== null) {
++          const requested = statusParam.split(",");
++          const invalid = requested.filter((s) => !STATUSES.includes(s as Status));
++          if (invalid.length > 0) {
++            return sendError(
++              res,
++              400,
++              "invalid_query",
++              `Invalid status value(s): ${invalid.join(", ")}. Valid values: ${STATUSES.join(", ")}`,
++            );
++          }
++          statuses = [...new Set(requested)] as Status[];
++        }
++
++        const assigneeParam = url.searchParams.get("assignee");
++
++        let limit = DEFAULT_LIMIT;
++        const limitParam = url.searchParams.get("limit");
++        if (limitParam !== null) {
++          if (!/^\d+$/.test(limitParam)) {
++            return sendError(res, 400, "invalid_query", "limit must be an integer from 1 to 100");
++          }
++          limit = Number(limitParam);
++          if (limit < 1 || limit > MAX_LIMIT) {
++            return sendError(res, 400, "invalid_query", "limit must be an integer from 1 to 100");
++          }
++        }
++
++        let cursor: PageCursor | null = null;
++        const cursorParam = url.searchParams.get("cursor");
++        if (cursorParam !== null) {
++          cursor = decodeCursor(cursorParam);
++          if (!cursor) {
++            return sendError(res, 400, "invalid_query", "cursor is malformed");
++          }
++        }
++
++        let items = store.all().sort(byCreatedAt);
++        if (statuses !== null) {
++          const allowed = statuses;
++          items = items.filter((t) => allowed.includes(t.status));
++        }
++        if (assigneeParam !== null) {
++          items = items.filter((t) =>
++            assigneeParam === "none" ? t.assignee === null : t.assignee === assigneeParam,
++          );
++        }
++
++        // Keyset pagination: resume strictly after the cursor's (createdAt, id).
++        let start = 0;
++        if (cursor !== null) {
++          const index = items.findIndex((t) => byCreatedAt(t, cursor) > 0);
++          start = index === -1 ? items.length : index;
++        }
++
++        const page = items.slice(start, start + limit);
++        const nextCursor = start + limit < items.length ? encodeCursor(page[page.length - 1]) : null;
++        return sendJson(res, 200, { items: page, nextCursor });
+       }
+ 
+       if (req.method === "GET" && parts.length === 2 && parts[0] === "tasks") {
+diff --git a/test/pagination.test.ts b/test/pagination.test.ts
+new file mode 100644
+index 0000000..b40248c
+--- /dev/null
++++ b/test/pagination.test.ts
+@@ -0,0 +1,246 @@
++import { test } from "node:test";
++import assert from "node:assert/strict";
++import type { AddressInfo } from "node:net";
++import { createApp } from "../src/app.ts";
++import { TaskStore } from "../src/store.ts";
++
++interface TaskDto {
++  id: string;
++  title: string;
++  status: string;
++  assignee: string | null;
++  createdAt: string;
++}
++
++async function withServer(store: TaskStore, fn: (base: string) => Promise<void>) {
++  const server = createApp(store);
++  await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
++  const { port } = server.address() as AddressInfo;
++  try {
++    await fn(`http://127.0.0.1:${port}`);
++  } finally {
++    await new Promise((resolve) => server.close(resolve));
++  }
++}
++
++async function getPage(base: string, query = ""): Promise<{ status: number; body: any }> {
++  const res = await fetch(`${base}/tasks${query}`);
++  return { status: res.status, body: await res.json() };
++}
++
++/** Follows nextCursor until exhausted, returning every item seen. */
++async function walk(base: string, query: string): Promise<TaskDto[]> {
++  const seen: TaskDto[] = [];
++  let cursor: string | null = null;
++  do {
++    const params = new URLSearchParams(query);
++    if (cursor !== null) params.set("cursor", cursor);
++    const { status, body } = await getPage(base, `?${params.toString()}`);
++    assert.equal(status, 200);
++    seen.push(...body.items);
++    cursor = body.nextCursor;
++  } while (cursor !== null);
++  return seen;
++}
++
++function ts(offsetSeconds: number): string {
++  return new Date(Date.UTC(2026, 0, 1, 0, 0, offsetSeconds)).toISOString();
++}
++
++function seed(store: TaskStore, count: number, make: (i: number) => Parameters<TaskStore["add"]>[0] = (i) => ({ title: `t${i}`, createdAt: ts(i) })) {
++  for (let i = 0; i < count; i++) store.add(make(i));
++}
++
++test("uses a default page size of 20", async () => {
++  const store = new TaskStore();
++  seed(store, 25);
++  await withServer(store, async (base) => {
++    const first = await getPage(base);
++    assert.equal(first.status, 200);
++    assert.equal(first.body.items.length, 20);
++    assert.deepEqual(first.body.items.map((t) => t.title), Array.from({ length: 20 }, (_, i) => `t${i}`));
++    assert.equal(typeof first.body.nextCursor, "string");
++
++    const second = await getPage(base, `?cursor=${encodeURIComponent(first.body.nextCursor!)}`);
++    assert.deepEqual(second.body.items.map((t) => t.title), ["t20", "t21", "t22", "t23", "t24"]);
++    assert.equal(second.body.nextCursor, null);
++  });
++});
++
++test("returns null nextCursor when a page exactly exhausts the results", async () => {
++  const store = new TaskStore();
++  seed(store, 4);
++  await withServer(store, async (base) => {
++    const first = await getPage(base, "?limit=2");
++    assert.equal(first.body.items.length, 2);
++    assert.notEqual(first.body.nextCursor, null);
++
++    const second = await getPage(base, `?limit=2&cursor=${encodeURIComponent(first.body.nextCursor!)}`);
++    assert.deepEqual(second.body.items.map((t) => t.title), ["t2", "t3"]);
++    assert.equal(second.body.nextCursor, null);
++  });
++});
++
++test("walks all pages with a custom limit in order without duplicates", async () => {
++  const store = new TaskStore();
++  seed(store, 7);
++  await withServer(store, async (base) => {
++    const items = await walk(base, "limit=3");
++    assert.deepEqual(items.map((t) => t.title), ["t0", "t1", "t2", "t3", "t4", "t5", "t6"]);
++  });
++});
++
++test("filters by a comma-separated status list", async () => {
++  const store = new TaskStore();
++  store.add({ title: "a", status: "open", createdAt: ts(0) });
++  store.add({ title: "b", status: "in_progress", createdAt: ts(1) });
++  store.add({ title: "c", status: "done", createdAt: ts(2) });
++  store.add({ title: "d", status: "open", createdAt: ts(3) });
++  store.add({ title: "e", status: "done", createdAt: ts(4) });
++  await withServer(store, async (base) => {
++    const openish = await getPage(base, "?status=open,in_progress");
++    assert.equal(openish.status, 200);
++    assert.deepEqual(openish.body.items.map((t) => t.title), ["a", "b", "d"]);
++    assert.equal(openish.body.nextCursor, null);
++
++    const done = await getPage(base, "?status=done");
++    assert.deepEqual(done.body.items.map((t) => t.title), ["c", "e"]);
++  });
++});
++
++test("filters by exact assignee and by none", async () => {
++  const store = new TaskStore();
++  store.add({ title: "a", assignee: "ana", createdAt: ts(0) });
++  store.add({ title: "b", assignee: null, createdAt: ts(1) });
++  store.add({ title: "c", assignee: "bob", createdAt: ts(2) });
++  store.add({ title: "d", assignee: "ana", createdAt: ts(3) });
++  await withServer(store, async (base) => {
++    const ana = await getPage(base, "?assignee=ana");
++    assert.deepEqual(ana.body.items.map((t) => t.title), ["a", "d"]);
++
++    const none = await getPage(base, "?assignee=none");
++    assert.deepEqual(none.body.items.map((t) => t.title), ["b"]);
++
++    const nobody = await getPage(base, "?assignee=nobody");
++    assert.deepEqual(nobody.body.items, []);
++    assert.equal(nobody.body.nextCursor, null);
++  });
++});
++
++test("combines filters and pagination", async () => {
++  const store = new TaskStore();
++  const statuses = ["open", "done"] as const;
++  for (let i = 0; i < 9; i++) {
++    store.add({
++      title: `t${i}`,
++      status: statuses[i % 2],
++      assignee: i % 3 === 0 ? null : "ana",
++      createdAt: ts(i),
++    });
++  }
++  await withServer(store, async (base) => {
++    const items = await walk(base, "status=open&assignee=none&limit=1");
++    assert.deepEqual(items.map((t) => t.title), ["t0", "t6"]);
++  });
++});
++
++test("orders tasks with identical createdAt by id", async () => {
++  const store = new TaskStore();
++  for (let i = 0; i < 5; i++) store.add({ title: `t${i}`, createdAt: "2026-01-01T00:00:00.000Z" });
++  await withServer(store, async (base) => {
++    const items = await walk(base, "limit=2");
++    assert.deepEqual(items.map((t) => t.id), ["t_0001", "t_0002", "t_0003", "t_0004", "t_0005"]);
++    assert.deepEqual(items.map((t) => t.title), ["t0", "t1", "t2", "t3", "t4"]);
++  });
++});
++
++test("pagination stays stable when tasks are created between page requests", async () => {
++  const store = new TaskStore();
++  seed(store, 3);
++  await withServer(store, async (base) => {
++    const first = await getPage(base, "?limit=2");
++    assert.deepEqual(first.body.items.map((t) => t.title), ["t0", "t1"]);
++    assert.notEqual(first.body.nextCursor, null);
++
++    // A task created after the first page, with a later createdAt.
++    store.add({ title: "t3", createdAt: ts(3) });
++
++    const second = await getPage(base, `?limit=2&cursor=${encodeURIComponent(first.body.nextCursor!)}`);
++    assert.deepEqual(second.body.items.map((t) => t.title), ["t2", "t3"]);
++    assert.equal(second.body.nextCursor, null);
++  });
++});
++
++test("pagination stays stable when a new task shares the cursor's createdAt", async () => {
++  const store = new TaskStore();
++  for (let i = 0; i < 3; i++) store.add({ title: `t${i}`, createdAt: "2026-01-01T00:00:00.000Z" });
++  await withServer(store, async (base) => {
++    const first = await getPage(base, "?limit=2");
++    assert.deepEqual(first.body.items.map((t) => t.id), ["t_0001", "t_0002"]);
++    assert.notEqual(first.body.nextCursor, null);
++
++    // Same createdAt as every other task; must still land on a later page.
++    store.add({ title: "t3", createdAt: "2026-01-01T00:00:00.000Z" });
++
++    const second = await getPage(base, `?limit=2&cursor=${encodeURIComponent(first.body.nextCursor!)}`);
++    assert.deepEqual(second.body.items.map((t) => t.id), ["t_0003", "t_0004"]);
++    assert.equal(second.body.nextCursor, null);
++  });
++});
++
++test("rejects invalid status values", async () => {
++  const store = new TaskStore();
++  seed(store, 1);
++  await withServer(store, async (base) => {
++    for (const query of ["?status=nope", "?status=open,nope", "?status="]) {
++      const { status, body } = await getPage(base, query);
++      assert.equal(status, 400, query);
++      assert.equal(body.error.code, "invalid_query", query);
++      assert.equal(typeof body.error.message, "string", query);
++      assert.deepEqual(Object.keys(body), ["error"], query);
++    }
++  });
++});
++
++test("rejects invalid limits", async () => {
++  const store = new TaskStore();
++  seed(store, 1);
++  await withServer(store, async (base) => {
++    for (const query of ["?limit=0", "?limit=101", "?limit=-1", "?limit=abc", "?limit=1.5", "?limit="]) {
++      const { status, body } = await getPage(base, query);
++      assert.equal(status, 400, query);
++      assert.equal(body.error.code, "invalid_query", query);
++      assert.equal(typeof body.error.message, "string", query);
++    }
++  });
++});
++
++test("rejects malformed cursors", async () => {
++  const store = new TaskStore();
++  seed(store, 1);
++  const badJson = Buffer.from("this is not json", "utf8").toString("base64url");
++  const badShape = Buffer.from(JSON.stringify({ hello: "world" }), "utf8").toString("base64url");
++  await withServer(store, async (base) => {
++    for (const query of ["?cursor=", "?cursor=not*valid", `?cursor=${badJson}`, `?cursor=${badShape}`]) {
++      const { status, body } = await getPage(base, query);
++      assert.equal(status, 400, query);
++      assert.equal(body.error.code, "invalid_query", query);
++      assert.equal(typeof body.error.message, "string", query);
++    }
++  });
++});
++
++test("accepts limits at the boundaries", async () => {
++  const store = new TaskStore();
++  seed(store, 3);
++  await withServer(store, async (base) => {
++    const one = await getPage(base, "?limit=1");
++    assert.equal(one.status, 200);
++    assert.equal(one.body.items.length, 1);
++
++    const hundred = await getPage(base, "?limit=100");
++    assert.equal(hundred.status, 200);
++    assert.equal(hundred.body.items.length, 3);
++    assert.equal(hundred.body.nextCursor, null);
++  });
++});
