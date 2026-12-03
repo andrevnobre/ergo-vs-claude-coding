@@ -2,4 +2,3 @@
 results/**/proxy.log
 .DS_Store
 # Sealed blind-review key: published only after the scores are committed.
-review/KEY.json

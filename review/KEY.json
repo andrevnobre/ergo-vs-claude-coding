@@ -1,0 +1,29 @@
+{
+  "nonce": "1980a43c086b6acf09461595ff4632eb50318caaace243d85c7546d83c204a3b",
+  "assignment": {
+    "01-bugfix-renewal-dates": {
+      "A": "opus",
+      "B": "ergo"
+    },
+    "02-feature-task-filters-pagination": {
+      "A": "ergo",
+      "B": "opus"
+    },
+    "03-refactor-callbacks-to-async": {
+      "A": "ergo",
+      "B": "opus"
+    },
+    "04-tests-semver": {
+      "A": "ergo",
+      "B": "opus"
+    },
+    "05-ci-broken-build": {
+      "A": "ergo",
+      "B": "opus"
+    },
+    "06-review-discount-codes": {
+      "A": "opus",
+      "B": "ergo"
+    }
+  }
+}

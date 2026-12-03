@@ -63,3 +63,7 @@ results/<scenario>/<model>/run-<n>/
 ## License
 
 MIT
+
+## Blind review
+
+Code quality was judged blind by a third-party model (OpenAI `gpt-6-luna` via Codex CLI), every pair in both orders. The A/B key (`review/KEY.json`) was published after the judge's outputs were committed; its hash matches the one committed beforehand. Results: [`results/JUDGE.md`](results/JUDGE.md).
