@@ -15,7 +15,7 @@ Full details, the evaluation criteria and the known limitations are in [METHODOL
 
 ## Pre-registration
 
-The methodology, scenarios and hidden acceptance tests were committed **before any run**. Pre-registration commit for scenario 1: [`45b06d6`](../../commit/45b06d64cbe6c981385ffa5e2dce58712bf823f9).
+The methodology, scenarios and hidden acceptance tests were committed **before any run**. Pre-registration commits: scenario 1 [`45b06d6`](../../commit/45b06d64cbe6c981385ffa5e2dce58712bf823f9), scenarios 2–6 [`9cab992`](../../commit/9cab992c277dcfc140c7c2c785d10e516612dc3c).
 
 ## Scenarios
 
